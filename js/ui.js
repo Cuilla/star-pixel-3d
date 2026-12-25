@@ -1,0 +1,533 @@
+'use strict';
+
+function renderHangarUI() {
+  if (!dockedPlanet) return;
+  const theme = getPlanetSceneTheme(dockedPlanet.id);
+  const hangarCard = hangarScreen.querySelector('.hangar-card');
+  if (hangarCard) {
+    hangarCard.style.borderColor = theme.border;
+    hangarCard.style.boxShadow = `0 0 35px ${theme.glow}`;
+  }
+  const sceneFrame = document.getElementById('planet-scene-frame');
+  if (sceneFrame) sceneFrame.style.borderColor = theme.border;
+  const sceneCaption = document.getElementById('planet-scene-caption');
+  if (sceneCaption) {
+    sceneCaption.textContent = theme.tag;
+    sceneCaption.style.borderColor = theme.border;
+  }
+  renderPlanetScene(dockedPlanet, gameTime);
+
+  document.getElementById('hangar-emblem').style.background = dockedPlanet.emblemBg;
+  document.getElementById('hangar-planet-name').textContent = `${dockedPlanet.name} (${getCurrentSystem().name})`;
+  document.getElementById('hangar-planet-bonus').textContent = dockedPlanet.bonusText;
+  document.getElementById('hangar-credits').textContent = `${credits} CR`;
+
+  document.getElementById('h-stat-hull').textContent = `${Math.ceil(player.hull)}/${player.maxHull}`;
+  document.getElementById('h-stat-shield').textContent = `${Math.ceil(player.shield)}/${player.maxShield}`;
+  document.getElementById('h-stat-missiles').textContent = `${player.missiles}/${player.maxMissiles}`;
+  document.getElementById('h-stat-fleet').textContent = `${allies.length}/6`;
+  document.getElementById('h-stat-cells').textContent = `${hyperCells} шт`;
+
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.tab === activeHangarTab);
+  });
+
+  const btnContract = document.getElementById('btn-next-contract');
+  if (mode === 'FREE_FLIGHT') {
+    const nextW = wave + 1;
+    btnContract.textContent = (nextW % 3 === 0) ? `КОНТРАКТ: ВОЛНА ${nextW} (БОСС!)` : `КОНТРАКТ: ВОЛНА ${nextW}`;
+    btnContract.style.display = 'inline-block';
+  } else {
+    btnContract.style.display = 'none';
+  }
+
+  const container = document.getElementById('hangar-tab-content');
+  container.innerHTML = '';
+
+  if (activeHangarTab === 'repair') renderTabRepair(container);
+  else if (activeHangarTab === 'upgrades') renderTabUpgrades(container);
+  else if (activeHangarTab === 'fleet') renderTabFleet(container);
+  else if (activeHangarTab === 'hyper') renderTabHyper(container);
+}
+
+function renderTabRepair(container) {
+  const missingHull = Math.max(0, Math.ceil(player.maxHull - player.hull));
+  const fullCost = missingHull <= 0 ? 0 : getDiscountedPrice(Math.max(20, Math.round(missingHull * 0.7)), 'repair');
+  const missingMissiles = Math.max(0, player.maxMissiles - player.missiles);
+  const missilesCost = missingMissiles <= 0 ? 0 : getDiscountedPrice(missingMissiles * 18, 'repair');
+
+  let fleetMissingHp = 0;
+  allies.forEach(a => fleetMissingHp += Math.max(0, a.maxHp - a.hp));
+  const fleetRepairCost = fleetMissingHp <= 0 ? 0 : getDiscountedPrice(Math.max(20, Math.round(fleetMissingHp * 0.25)), 'repair');
+  const isDisc = dockedPlanet.discounts.includes('repair');
+
+  const grid = document.createElement('div');
+  grid.className = 'shop-grid';
+
+  const items = [
+    {
+      title: 'Полный ремонт корпуса',
+      desc: missingHull > 0 ? `Восстановить +${missingHull} HP до максимума.` : 'Корпус полностью цел.',
+      cost: fullCost,
+      isMax: missingHull <= 0,
+      disabled: missingHull <= 0 || credits < fullCost,
+      maxText: 'ЦЕЛ',
+      action: () => { credits -= fullCost; player.hull = player.maxHull; audio.playUpgrade(); renderHangarUI(); }
+    },
+    {
+      title: 'Пополнить боезапас ракет',
+      desc: missingMissiles > 0 ? `Докупить ${missingMissiles} ракет (урон ${player.missileDamage}, взрыв ${player.missileSplashRadius}м).` : 'Боекомплект полон.',
+      cost: missilesCost,
+      isMax: missingMissiles <= 0,
+      disabled: missingMissiles <= 0 || credits < missilesCost,
+      maxText: 'ПОЛОН',
+      action: () => { credits -= missilesCost; player.missiles = player.maxMissiles; audio.playUpgrade(); renderHangarUI(); }
+    },
+    {
+      title: 'Ремонт всего флота',
+      desc: allies.length === 0 ? 'У вас пока нет кораблей во флоте.' : (fleetMissingHp > 0 ? `Починить все корабли флота (+${Math.ceil(fleetMissingHp)} HP).` : 'Все корабли флота целы.'),
+      cost: fleetRepairCost,
+      isMax: allies.length === 0 || fleetMissingHp <= 0,
+      disabled: allies.length === 0 || fleetMissingHp <= 0 || credits < fleetRepairCost,
+      maxText: allies.length === 0 ? 'НЕТ ФЛОТА' : 'ЦЕЛ',
+      action: () => { credits -= fleetRepairCost; allies.forEach(a => a.hp = a.maxHp); audio.playUpgrade(); renderHangarUI(); }
+    }
+  ];
+
+  items.forEach(it => {
+    const card = document.createElement('div');
+    card.className = 'shop-card' + (isDisc ? ' discounted' : '');
+    const btnLabel = it.isMax ? it.maxText : `КУПИТЬ — ${it.cost} CR`;
+    card.innerHTML = `
+      <div class="shop-top"><span class="shop-title">${it.title}</span>${isDisc ? '<span class="tag green">-15%</span>' : ''}</div>
+      <div class="shop-desc">${it.desc}</div>
+      <button class="buy-btn" ${it.disabled ? 'disabled' : ''}>${btnLabel}</button>
+    `;
+    card.querySelector('button').addEventListener('click', () => {
+      if (it.disabled) return;
+      it.action();
+    });
+    grid.appendChild(card);
+  });
+  container.appendChild(grid);
+}
+
+function renderTabUpgrades(container) {
+  const grid = document.createElement('div');
+  grid.className = 'shop-grid';
+  UPGRADE_DEFS.forEach(def => {
+    const lvl = upgrades[def.id];
+    const isMax = lvl >= 5;
+    const cost = getDiscountedPrice(def.baseCost + (lvl - 1) * def.stepCost, def.id);
+    const isDisc = dockedPlanet.discounts.includes(def.id);
+    let pips = '';
+    for (let i = 1; i <= 5; i++) pips += `<div class="lvl-pip ${i <= lvl ? 'filled' : ''}"></div>`;
+
+    const card = document.createElement('div');
+    card.className = 'shop-card' + (isDisc ? ' discounted' : '');
+    card.innerHTML = `
+      <div class="shop-top"><span class="shop-title">${def.name} (Ур. ${lvl}/5)</span>${isDisc ? '<span class="tag green">-15%</span>' : ''}</div>
+      <div class="lvl-pips">${pips}</div>
+      <div class="shop-desc">${def.desc(lvl)}</div>
+      <button class="buy-btn" ${(isMax || credits < cost) ? 'disabled' : ''}>${isMax ? 'МАКС. УРОВЕНЬ' : `УЛУЧШИТЬ — ${cost} CR`}</button>
+    `;
+    card.querySelector('button').addEventListener('click', () => {
+      if (isMax || credits < cost) return;
+      credits -= cost;
+      upgrades[def.id]++;
+      applyUpgradesToStats();
+      if (def.id === 'shield') player.shield = player.maxShield;
+      audio.playUpgrade();
+      renderHangarUI();
+    });
+    grid.appendChild(card);
+  });
+  container.appendChild(grid);
+}
+
+function renderTabFleet(container) {
+  const topRow = document.createElement('div');
+  topRow.style.cssText = 'display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;';
+  topRow.innerHTML = `
+    <div class="hangar-section-title" style="margin:0;">СОСТАВ ФЛОТА (${allies.length}/6)</div>
+    <button id="btn-hangar-tactic" class="mini-btn" style="color:var(--neon-green); border-color:var(--neon-green);">
+      ТАКТИКА [G]: ${fleetTactic === 'ATTACK' ? 'АТАКА (Свободная охота)' : 'ЗАЩИТА (Эскорт и фокус цели)'}
+    </button>
+  `;
+  container.appendChild(topRow);
+  topRow.querySelector('#btn-hangar-tactic').addEventListener('click', () => {
+    fleetTactic = fleetTactic === 'ATTACK' ? 'DEFEND' : 'ATTACK';
+    renderHangarUI();
+  });
+
+  if (allies.length > 0) {
+    const roster = document.createElement('div');
+    roster.className = 'fleet-roster-list';
+    allies.forEach((a, idx) => {
+      const pct = Math.max(0, Math.round((a.hp / a.maxHp) * 100));
+      const el = document.createElement('div');
+      el.className = 'fleet-unit-pill';
+      el.innerHTML = `
+        <div style="display:flex; justify-content:space-between;">
+          <b style="color:#fff;">#${idx + 1} ${a.name}</b>
+          <span style="color:var(--neon-green);">${Math.ceil(a.hp)}/${a.maxHp}</span>
+        </div>
+        <div class="hp-mini-bar"><div class="hp-mini-fill" style="width:${pct}%"></div></div>
+      `;
+      roster.appendChild(el);
+    });
+    container.appendChild(roster);
+  }
+
+  const isDisc = dockedPlanet.discounts.includes('fleet');
+  const grid = document.createElement('div');
+  grid.className = 'shop-grid';
+  FLEET_DEFS.forEach(def => {
+    const cost = getDiscountedPrice(def.cost, 'fleet');
+    const full = allies.length >= 6;
+    const card = document.createElement('div');
+    card.className = 'shop-card' + (isDisc ? ' discounted' : '');
+    card.innerHTML = `
+      <div class="shop-top"><span class="shop-title">${def.name}</span>${isDisc ? '<span class="tag green">-15%</span>' : ''}</div>
+      <div class="shop-desc">${def.desc}</div>
+      <button class="buy-btn" ${(full || credits < cost) ? 'disabled' : ''}>${full ? 'ФЛОТ ПОЛОН (6/6)' : `НАНЯТЬ — ${cost} CR`}</button>
+    `;
+    card.querySelector('button').addEventListener('click', () => {
+      if (allies.length >= 6 || credits < cost) return;
+      credits -= cost;
+      hireAlly(def.id);
+      audio.playUpgrade();
+      renderHangarUI();
+    });
+    grid.appendChild(card);
+  });
+  container.appendChild(grid);
+}
+
+function renderTabHyper(container) {
+  const equipTitle = document.createElement('div');
+  equipTitle.className = 'hangar-section-title';
+  equipTitle.textContent = 'ГИПЕР-ОБОРУДОВАНИЕ И ТОПЛИВО';
+  container.appendChild(equipTitle);
+
+  const eqGrid = document.createElement('div');
+  eqGrid.className = 'shop-grid';
+
+  const coreCard = document.createElement('div');
+  coreCard.className = 'shop-card';
+  if (hyperCoreLevel < 3) {
+    const nextCore = CORE_DEFS[hyperCoreLevel];
+    coreCard.innerHTML = `
+      <div class="shop-top"><span class="shop-title">${nextCore.title}</span><span class="tag purple">ОСОБЫЙ ЭЛЕМЕНТ</span></div>
+      <div class="shop-desc">${nextCore.desc}</div>
+      <button class="buy-btn purple-btn" ${credits < nextCore.cost ? 'disabled' : ''}>КУПИТЬ — ${nextCore.cost} CR</button>
+    `;
+    coreCard.querySelector('button').addEventListener('click', () => {
+      if (credits < nextCore.cost) return;
+      credits -= nextCore.cost;
+      hyperCoreLevel++;
+      hyperCells += (hyperCoreLevel === 1 ? 2 : 1);
+      audio.playUpgrade();
+      renderHangarUI();
+    });
+  } else {
+    coreCard.innerHTML = `
+      <div class="shop-top"><span class="shop-title">Сингуляр-ядро Mk.III</span><span class="tag green">МАКСИМУМ</span></div>
+      <div class="shop-desc">Открыты все 4 звёздные системы галактики!</div>
+      <button class="buy-btn" disabled>УСТАНОВЛЕНО</button>
+    `;
+  }
+  eqGrid.appendChild(coreCard);
+
+  const cellCard = document.createElement('div');
+  cellCard.className = 'shop-card';
+  cellCard.innerHTML = `
+    <div class="shop-top"><span class="shop-title">Гипер-ячейка (Топливо)</span><span class="tag cyan">ЕСТЬ: ${hyperCells} шт</span></div>
+    <div class="shop-desc">Расходует 1 ячейку на гиперпрыжок. Весь ваш флот прыгает вместе с вами.</div>
+    <button class="buy-btn" ${(hyperCoreLevel === 0 || credits < 60) ? 'disabled' : ''}>${hyperCoreLevel === 0 ? 'НУЖНО ГИПЕР-ЯДРО' : 'КУПИТЬ +1 ШТ — 60 CR'}</button>
+  `;
+  cellCard.querySelector('button').addEventListener('click', () => {
+    if (hyperCoreLevel === 0 || credits < 60) return;
+    credits -= 60;
+    hyperCells++;
+    audio.playUpgrade();
+    renderHangarUI();
+  });
+  eqGrid.appendChild(cellCard);
+  container.appendChild(eqGrid);
+
+  const mapTitle = document.createElement('div');
+  mapTitle.className = 'hangar-section-title';
+  mapTitle.textContent = 'ЗВЁЗДНЫЕ СИСТЕМЫ (ПРЫЖОК)';
+  container.appendChild(mapTitle);
+
+  const sysGrid = document.createElement('div');
+  sysGrid.className = 'shop-grid';
+  buildStarSystemCards(sysGrid);
+  container.appendChild(sysGrid);
+}
+
+function buildStarSystemCards(targetGrid) {
+  targetGrid.innerHTML = '';
+  const inCombat = (mode === 'WAVE');
+  STAR_SYSTEMS.forEach(sys => {
+    const isCurrent = (sys.id === currentSystemIdx);
+    const unlocked = (hyperCoreLevel >= sys.reqCore);
+    const canJump = (!isCurrent && unlocked && hyperCells >= 1 && !inCombat);
+
+    const card = document.createElement('div');
+    card.className = 'shop-card' + (isCurrent ? ' current-sys' : (!unlocked ? ' locked-sys' : ''));
+    const badge = isCurrent
+      ? '<span class="tag cyan">ВЫ ЗДЕСЬ</span>'
+      : (unlocked ? '<span class="tag green">ДОСТУПНА</span>' : `<span class="tag red">НУЖНО Mk.${sys.reqCore}</span>`);
+    const btnText = isCurrent
+      ? 'ТЕКУЩАЯ СИСТЕМА'
+      : (inCombat
+        ? 'ЗАКОНЧИТЕ ВОЛНУ ДЛЯ ПРЫЖКА'
+        : (!unlocked
+          ? `ТРЕБУЕТСЯ ГИПЕР-ЯДРО Mk.${sys.reqCore}`
+          : (hyperCells < 1 ? 'НЕТ ГИПЕР-ЯЧЕЕК' : 'ГИПЕРПРЫЖОК (1 ЯЧЕЙКА)')));
+
+    card.innerHTML = `
+      <div class="shop-top"><span class="shop-title">${sys.name}</span>${badge}</div>
+      <div class="shop-desc"><b>${sys.levelLabel}</b> • Враги: x${sys.hpMult} HP • Монеты: x${sys.crMult} CR<br>${sys.desc}</div>
+      <button class="buy-btn purple-btn" ${canJump ? '' : 'disabled'}>${btnText}</button>
+    `;
+    card.querySelector('button').addEventListener('click', () => {
+      if (canJump) initiateHyperjump(sys.id);
+    });
+    targetGrid.appendChild(card);
+  });
+}
+
+function openStarMap() {
+  if (gameState !== 'PLAYING' && gameState !== 'STARMAP') return;
+  if (gameState === 'STARMAP') {
+    starmapScreen.classList.add('hidden');
+    clearInputs();
+    centerMouse();
+    gameState = 'PLAYING';
+    engagePointerLock();
+    return;
+  }
+  gameState = 'STARMAP';
+  clearInputs();
+  audio.setBoost(false);
+  btnDockPrompt.classList.add('hidden');
+  releasePointerLock();
+  needsStaticRender = true;
+  const coreNames = ['НЕ УСТАНОВЛЕНО (купите в ангаре)', 'Квантовое Гипер-ядро Mk.I', 'Стабилизатор Ядра Mk.II', 'Сингуляр-ядро Mk.III'];
+  document.getElementById('map-core-status').textContent = `Гипер-ядро: ${coreNames[hyperCoreLevel]}`;
+  document.getElementById('map-cells-val').textContent = `${hyperCells} шт`;
+  buildStarSystemCards(document.getElementById('starmap-grid'));
+  starmapScreen.classList.remove('hidden');
+}
+
+function togglePause() {
+  if (gameState === 'PLAYING') {
+    gameState = 'PAUSED';
+    clearInputs();
+    audio.setBoost(false);
+    btnDockPrompt.classList.add('hidden');
+    releasePointerLock();
+    needsStaticRender = true;
+    pauseScreen.classList.remove('hidden');
+  } else if (gameState === 'PAUSED') {
+    clearInputs();
+    centerMouse();
+    gameState = 'PLAYING';
+    pauseScreen.classList.add('hidden');
+    engagePointerLock();
+  }
+}
+
+function toggleCRT() {
+  crtEnabled = !crtEnabled;
+  crtOverlay.classList.toggle('off', !crtEnabled);
+  btnCrt.textContent = crtEnabled ? 'CRT: ВКЛ' : 'CRT: ВЫКЛ';
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  if (!soundEnabled) audio.setBoost(false);
+  btnSound.textContent = soundEnabled ? 'ЗВУК: ВКЛ' : 'ЗВУК: ВЫКЛ';
+}
+
+function engagePointerLock() {
+  canvas.classList.add('flying');
+  if (document.pointerLockElement === canvas || !canvas.requestPointerLock) return;
+  try {
+    const res = canvas.requestPointerLock();
+    if (res && typeof res.catch === 'function') res.catch(() => {});
+  } catch (e) {}
+}
+
+function releasePointerLock() {
+  canvas.classList.remove('flying');
+  if (document.pointerLockElement) document.exitPointerLock();
+}
+
+function togglePointerLock() {
+  if (gameState !== 'PLAYING') return;
+  if (document.pointerLockElement === canvas) {
+    document.exitPointerLock();
+  } else {
+    engagePointerLock();
+  }
+}
+
+window.addEventListener('keydown', (e) => {
+  if (
+    gameState === 'PLAYING' &&
+    (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'ArrowLeft' || e.code === 'ArrowRight')
+  ) {
+    e.preventDefault();
+  }
+
+  keys[e.code] = true;
+  if (e.repeat) return;
+
+  if (e.code === 'KeyC') toggleCRT();
+  if (e.code === 'KeyM') toggleSound();
+  if (e.code === 'KeyP' || e.code === 'Escape') {
+    if (gameState === 'PLAYING' || gameState === 'PAUSED') togglePause();
+    else if (gameState === 'STARMAP') openStarMap();
+  }
+  if (e.code === 'KeyL' && gameState === 'PLAYING') togglePointerLock();
+  if (e.code === 'KeyE' && gameState === 'PLAYING' && nearbyPlanet && mode === 'FREE_FLIGHT') dockAtPlanet(nearbyPlanet);
+  if (e.code === 'KeyN' && gameState === 'PLAYING' && mode === 'FREE_FLIGHT') startWave(wave + 1);
+  if (e.code === 'KeyJ' && (gameState === 'PLAYING' || gameState === 'STARMAP')) openStarMap();
+  if (e.code === 'KeyG' && gameState === 'PLAYING') {
+    fleetTactic = fleetTactic === 'ATTACK' ? 'DEFEND' : 'ATTACK';
+    addFloatingText(`ФЛОТ: ${fleetTactic === 'ATTACK' ? 'АТАКА' : 'ЗАЩИТА'}`, '#4dff88');
+  }
+});
+
+window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+window.addEventListener('blur', () => {
+  clearInputs();
+  audio.setBoost(false);
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    clearInputs();
+    audio.setBoost(false);
+  }
+});
+
+canvas.addEventListener('mousedown', (e) => {
+  if (gameState !== 'PLAYING') return;
+  audio.init();
+  if (!mouse.locked) engagePointerLock();
+  if (e.button === 0) mouse.left = true;
+  if (e.button === 2) mouse.right = true;
+});
+
+canvas.addEventListener('dblclick', () => {
+  if (gameState === 'PLAYING' && !mouse.locked) engagePointerLock();
+});
+
+window.addEventListener('mouseup', (e) => {
+  if (e.button === 0) mouse.left = false;
+  if (e.button === 2) mouse.right = false;
+});
+
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+document.addEventListener('pointerlockchange', () => {
+  mouse.locked = (document.pointerLockElement === canvas);
+  if (!mouse.locked) centerMouse();
+});
+
+window.addEventListener('mousemove', (e) => {
+  if (mouse.locked) {
+    mouse.dx += e.movementX; mouse.dy += e.movementY;
+  } else {
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      mouse.x = ((e.clientX - rect.left) / rect.width) * W;
+      mouse.y = ((e.clientY - rect.top) / rect.height) * H;
+    }
+  }
+});
+
+let lastTouch = null;
+canvas.addEventListener('touchstart', (e) => {
+  if (gameState !== 'PLAYING') return;
+  audio.init();
+  const t = e.touches[0];
+  lastTouch = { x: t.clientX, y: t.clientY };
+}, { passive: true });
+canvas.addEventListener('touchmove', (e) => {
+  if (gameState !== 'PLAYING' || !lastTouch) return;
+  const t = e.touches[0];
+  rotatePlayerOrientation((t.clientX - lastTouch.x) * 0.0085, -(t.clientY - lastTouch.y) * 0.0085);
+  lastTouch = { x: t.clientX, y: t.clientY };
+}, { passive: true });
+canvas.addEventListener('touchend', () => { lastTouch = null; });
+
+const bindTouchBtn = (id, keyName) => {
+  const el = document.getElementById(id);
+  el.addEventListener('touchstart', (e) => { e.preventDefault(); keys[keyName] = true; });
+  el.addEventListener('touchend', (e) => { e.preventDefault(); keys[keyName] = false; });
+};
+bindTouchBtn('t-fire', 'TouchFire');
+bindTouchBtn('t-boost', 'TouchBoost');
+bindTouchBtn('t-missile', 'TouchMissile');
+
+btnCrt.addEventListener('click', toggleCRT);
+btnSound.addEventListener('click', toggleSound);
+btnPause.addEventListener('click', togglePause);
+btnStarmap.addEventListener('click', openStarMap);
+document.getElementById('btn-close-map').addEventListener('click', openStarMap);
+
+btnDockPrompt.addEventListener('click', () => {
+  if (gameState === 'PLAYING' && nearbyPlanet && mode === 'FREE_FLIGHT') dockAtPlanet(nearbyPlanet);
+});
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    activeHangarTab = btn.dataset.tab;
+    renderHangarUI();
+  });
+});
+
+document.getElementById('btn-start').addEventListener('click', () => {
+  audio.init();
+  resetGame();
+  clearInputs();
+  centerMouse();
+  gameState = 'PLAYING';
+  startScreen.classList.add('hidden');
+  touchControls.classList.add('active');
+  engagePointerLock();
+});
+
+document.getElementById('btn-resume').addEventListener('click', togglePause);
+document.getElementById('btn-menu').addEventListener('click', () => {
+  audio.cancelHyperjump();
+  audio.setBoost(false);
+  clearInputs();
+  centerMouse();
+  releasePointerLock();
+  gameState = 'START';
+  pauseScreen.classList.add('hidden');
+  startScreen.classList.remove('hidden');
+  touchControls.classList.remove('active');
+  btnDockPrompt.classList.add('hidden');
+});
+
+document.getElementById('btn-undock').addEventListener('click', () => undockFromPlanet(false));
+document.getElementById('btn-next-contract').addEventListener('click', () => undockFromPlanet(true));
+
+document.getElementById('btn-restart').addEventListener('click', () => {
+  audio.init();
+  resetGame();
+  clearInputs();
+  centerMouse();
+  gameState = 'PLAYING';
+  gameoverScreen.classList.add('hidden');
+  touchControls.classList.add('active');
+  engagePointerLock();
+});
