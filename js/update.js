@@ -99,8 +99,13 @@ function update(dt) {
   if (keys['ArrowUp']) turnPitch += 2.2 * dt;
   if (keys['ArrowDown']) turnPitch -= 2.2 * dt;
 
-  if (turnYaw !== 0 || turnPitch !== 0) {
-    rotatePlayerOrientation(turnYaw, turnPitch);
+  let rollInput = 0;
+  if (keys['KeyA']) rollInput += 1;
+  if (keys['KeyD']) rollInput -= 1;
+  const turnRoll = rollInput * 2.5 * dt;
+
+  if (turnYaw !== 0 || turnPitch !== 0 || turnRoll !== 0) {
+    rotatePlayerOrientation(turnYaw, turnPitch, turnRoll);
   }
   player.swayX += (Math.max(-6, Math.min(6, -turnYaw * 140)) - player.swayX) * Math.min(1, dt * 8);
   player.swayY += (Math.max(-4, Math.min(4, turnPitch * 120)) - player.swayY) * Math.min(1, dt * 8);
@@ -123,17 +128,13 @@ function update(dt) {
 
   player.speed += (targetSpeed - player.speed) * Math.min(1, dt * 5);
 
-  let strafe = 0;
-  if (keys['KeyA']) strafe -= 1;
-  if (keys['KeyD']) strafe += 1;
-
-  const targetRoll = -strafe * 0.24 - Math.max(-0.2, Math.min(0.2, turnYaw * 6));
+  const targetRoll = -Math.max(-0.18, Math.min(0.18, turnYaw * 6));
   player.roll += (targetRoll - player.roll) * Math.min(1, dt * 7);
 
   const basis = getCameraBasis();
-  player.vx = basis.forward.x * player.speed + basis.right.x * strafe * 65;
-  player.vy = basis.forward.y * player.speed + basis.right.y * strafe * 65;
-  player.vz = basis.forward.z * player.speed + basis.right.z * strafe * 65;
+  player.vx = basis.forward.x * player.speed;
+  player.vy = basis.forward.y * player.speed;
+  player.vz = basis.forward.z * player.speed;
 
   player.x += player.vx * dt;
   player.y += player.vy * dt;
@@ -147,11 +148,12 @@ function update(dt) {
   }
 
   if (nearbyPlanet) {
+    const pName = loc(nearbyPlanet.name);
     if (mode === 'WAVE') {
-      btnDockPrompt.textContent = `БОЙ: СТЫКОВКА С ${nearbyPlanet.name} ПОСЛЕ ВОЛНЫ`;
+      btnDockPrompt.textContent = t('dockLocked', { name: pName });
       btnDockPrompt.classList.add('combat-locked');
     } else {
-      btnDockPrompt.textContent = `[E] СТЫКОВКА: ${nearbyPlanet.name}`;
+      btnDockPrompt.textContent = t('dockReady', { name: pName });
       btnDockPrompt.classList.remove('combat-locked');
     }
     btnDockPrompt.classList.remove('hidden');
@@ -229,7 +231,7 @@ function update(dt) {
         if (dPl < 380 && (player.shield < player.maxShield || player.hull < player.maxHull)) {
           player.shield = Math.min(player.maxShield, player.shield + 22);
           player.hull = Math.min(player.maxHull, player.hull + 8);
-          addFloatingText('ЭГИДА: +ЩИТ/HP', '#4dff88');
+          addFloatingText(t('aegisHeal'), '#4dff88');
         }
         allies.forEach(other => {
           if (other.hp < other.maxHp) other.hp = Math.min(other.maxHp, other.hp + 25);
@@ -507,7 +509,7 @@ function update(dt) {
               spawnExplosion(ep.x, ep.y, ep.z, 12, '#ffbe3b', '#ff3b5c');
               audio.playExplosion(false);
               addScore(40);
-              addFloatingText('РАКЕТА СБИТА!', '#38f3ff');
+              addFloatingText(t('missileIntercepted'), '#38f3ff');
               projectiles.splice(m, 1);
               if (m < i) i--;
               hit = true;
@@ -585,7 +587,7 @@ function update(dt) {
             if (al.hp <= 0) {
               spawnExplosion(al.x, al.y, al.z, 20, '#38f3ff', '#ffbe3b');
               audio.playExplosion(false);
-              addFloatingText(`${al.name} УНИЧТОЖЕН!`, '#ff3b5c');
+              addFloatingText(t('allyDestroyed', { name: getAllyName(al.id).toUpperCase() }), '#ff3b5c');
               allies.splice(j, 1);
             }
             break;
@@ -643,8 +645,9 @@ function update(dt) {
     mode = 'FREE_FLIGHT';
     wavesCleared++;
     audio.playWaveClear();
+    saveGame(true);
     waveBannerTimer = 5.5;
-    waveBannerText = `ВОЛНА ${wave} ЗАЧИЩЕНА!`;
-    waveBannerSub = 'СВОБОДНЫЙ ПОЛЁТ: ЛЕТИТЕ К ПЛАНЕТАМ ИЛИ [N] ДЛЯ НОВОЙ ВОЛНЫ';
+    waveBannerText = t('bannerClearTitle', { n: wave });
+    waveBannerSub = t('bannerClearSub');
   }
 }

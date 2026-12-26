@@ -283,10 +283,12 @@ function rotateVecByQuat(v, q) {
   };
 }
 
-function rotatePlayerOrientation(turnYaw, turnPitch) {
-  const qYaw = quatFromAxisAngle(0, 1, 0, turnYaw);
-  const qPitch = quatFromAxisAngle(1, 0, 0, -turnPitch);
-  player.orient = quatNormalize(quatMul(quatMul(player.orient, qYaw), qPitch));
+function rotatePlayerOrientation(turnYaw, turnPitch, turnRoll = 0) {
+  let q = player.orient || quatIdentity();
+  if (turnYaw) q = quatMul(q, quatFromAxisAngle(0, 1, 0, turnYaw));
+  if (turnPitch) q = quatMul(q, quatFromAxisAngle(1, 0, 0, -turnPitch));
+  if (turnRoll) q = quatMul(q, quatFromAxisAngle(0, 0, 1, turnRoll));
+  player.orient = quatNormalize(q);
   const fwd = rotateVecByQuat({ x: 0, y: 0, z: 1 }, player.orient);
   player.yaw = Math.atan2(fwd.x, fwd.z);
   player.pitch = Math.asin(Math.max(-1, Math.min(1, fwd.y)));

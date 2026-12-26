@@ -104,7 +104,7 @@ function damageEnemy(enemy, amount, shieldBonusMult = 1.0) {
     enemy.spawnedEscorts = true;
     spawnEnemy('scout', { x: enemy.x, y: enemy.y, z: enemy.z });
     spawnEnemy('scout', { x: enemy.x, y: enemy.y, z: enemy.z });
-    addFloatingText('КРЕЙСЕР ВЫЗВАЛ ПОДКРЕПЛЕНИЕ!', '#ff4dff');
+    addFloatingText(t('reinforcements'), '#ff4dff');
     audio.playWarning();
   }
 
@@ -123,10 +123,10 @@ function destroyEnemyAt(idx) {
   if (isBoss && player.missiles < player.maxMissiles) {
     const gain = Math.min(2, player.maxMissiles - player.missiles);
     player.missiles += gain;
-    addFloatingText(`+${gain} РАКЕТЫ`, '#ffbe3b');
+    addFloatingText(t('missileDropMany', { n: gain }), '#ffbe3b');
   } else if (e.type === 'assault' && Math.random() < 0.65 && player.missiles < player.maxMissiles) {
     player.missiles += 1;
-    addFloatingText('+1 РАКЕТА', '#ffbe3b');
+    addFloatingText(t('missileDropOne'), '#ffbe3b');
   }
 
   enemies.splice(idx, 1);
@@ -154,6 +154,14 @@ function damagePlayer(amount) {
   if (player.hull <= 0) triggerGameOver();
 }
 
+function refreshGameOverStats() {
+  const locale = I18N[currentLang].locale;
+  document.getElementById('stat-score').textContent = score.toLocaleString(locale);
+  document.getElementById('stat-best').textContent = bestScore.toLocaleString(locale);
+  document.getElementById('stat-wave').textContent = `${wavesCleared} / ${loc(getCurrentSystem().name)}`;
+  document.getElementById('stat-kills').textContent = `${kills} / ${totalCreditsEarned} CR`;
+}
+
 function triggerGameOver() {
   gameState = 'GAMEOVER';
   clearInputs();
@@ -166,10 +174,7 @@ function triggerGameOver() {
   btnDockPrompt.classList.add('hidden');
   needsStaticRender = true;
 
-  document.getElementById('stat-score').textContent = score.toLocaleString('ru-RU');
-  document.getElementById('stat-best').textContent = bestScore.toLocaleString('ru-RU');
-  document.getElementById('stat-wave').textContent = `${wavesCleared} / ${getCurrentSystem().name}`;
-  document.getElementById('stat-kills').textContent = `${kills} / ${totalCreditsEarned} CR`;
+  refreshGameOverStats();
   gameoverScreen.classList.remove('hidden');
 }
 
@@ -203,19 +208,20 @@ function initiateHyperjump(targetSysIdx) {
   audio.playHyperjump();
 }
 
-function dockAtPlanet(planet) {
+function dockAtPlanet(planet, silent = false) {
   if (!planet || mode === 'WAVE') return;
   dockedPlanet = planet;
   gameState = 'HANGAR';
   clearInputs();
   audio.setBoost(false);
-  audio.playDock();
+  if (!silent) audio.playDock();
   canvas.classList.remove('flying');
   if (document.pointerLockElement) document.exitPointerLock();
   btnDockPrompt.classList.add('hidden');
   touchControls.classList.remove('active');
   player.shield = player.maxShield;
   needsStaticRender = true;
+  if (!silent) saveGame(true);
   renderHangarUI();
   hangarScreen.classList.remove('hidden');
 }

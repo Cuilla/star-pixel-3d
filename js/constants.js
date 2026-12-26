@@ -24,6 +24,8 @@ const btnCrt = document.getElementById('btn-crt');
 const btnSound = document.getElementById('btn-sound');
 const btnPause = document.getElementById('btn-pause');
 const btnStarmap = document.getElementById('btn-starmap');
+const btnSave = document.getElementById('btn-save');
+const btnLang = document.getElementById('btn-lang');
 
 let crtEnabled = true;
 let soundEnabled = true;

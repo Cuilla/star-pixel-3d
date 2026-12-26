@@ -1,5 +1,7 @@
 'use strict';
 
+const SAVE_STORAGE_KEY = 'star_pixel_3d_save_v1';
+
 const keys = {};
 const mouse = { locked: false, x: CX, y: CY, dx: 0, dy: 0, left: false, right: false };
 
@@ -40,6 +42,8 @@ let lockedTarget = null;
 let nearbyPlanet = null;
 let dockedPlanet = null;
 let incomingMissileTimer = 0;
+let saveNoticeTimer = 0;
+let saveNoticeText = '';
 let gameTime = 0;
 
 function clearInputs() {
@@ -61,11 +65,42 @@ function getCurrentSystem() {
   return STAR_SYSTEMS[currentSystemIdx];
 }
 
+function getEnemyMesh(type) {
+  return {
+    scout: MESH_SCOUT,
+    interceptor: MESH_INTERCEPTOR,
+    assault: MESH_ASSAULT,
+    boss: MESH_BOSS
+  }[type] || MESH_SCOUT;
+}
+
+function getEnemyLabel(type) {
+  const labels = I18N[currentLang].enemyLabels;
+  return labels[type] || labels.scout;
+}
+
+function getAllyName(id) {
+  const def = FLEET_DEFS.find(d => d.id === id);
+  return def ? loc(def.short) : id;
+}
+
 function addScore(pts) {
   score += pts;
   if (score > bestScore) {
     bestScore = score;
     localStorage.setItem('star_pixel_3d_best_v3', String(bestScore));
+  }
+}
+
+function showStatusNotice(text) {
+  saveNoticeText = text;
+  saveNoticeTimer = 2.0;
+  const toast = document.getElementById('status-toast');
+  if (toast) {
+    toast.textContent = text;
+    toast.classList.add('visible');
+    if (toast._hideTimer) clearTimeout(toast._hideTimer);
+    toast._hideTimer = setTimeout(() => toast.classList.remove('visible'), 1800);
   }
 }
 
@@ -99,7 +134,7 @@ function initStars() {
 }
 
 function loadSystem(sysIdx, spawnInitialWave = false) {
-  currentSystemIdx = sysIdx;
+  currentSystemIdx = Math.max(0, Math.min(STAR_SYSTEMS.length - 1, sysIdx));
   const sys = getCurrentSystem();
 
   planets = sys.planets.map((p, idx) => ({
@@ -131,8 +166,8 @@ function loadSystem(sysIdx, spawnInitialWave = false) {
   } else {
     mode = 'FREE_FLIGHT';
     waveBannerTimer = 4.5;
-    waveBannerText = `СИСТЕМА: ${sys.name.toUpperCase()}`;
-    waveBannerSub = `${sys.levelLabel} • ВРАГИ x${sys.hpMult} HP • НАГРАДЫ x${sys.crMult} CR • [N] НОВАЯ ВОЛНА`;
+    waveBannerText = t('bannerArrivalTitle', { name: loc(sys.name).toUpperCase() });
+    waveBannerSub = t('bannerArrivalSub', { lvl: loc(sys.levelLabel), hp: sys.hpMult, cr: sys.crMult });
   }
 }
 
@@ -214,6 +249,216 @@ function resetGame() {
   loadSystem(0, true);
 }
 
+function readSaveData() {
+  try {
+    const raw = localStorage.getItem(SAVE_STORAGE_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (!data || data.version !== 1 || typeof data.currentSystemIdx !== 'number') return null;
+    return data;
+  } catch (e) {
+    return null;
+  }
+}
+
+function hasSaveData() {
+  return !!readSaveData();
+}
+
+function getSaveSummary() {
+  const data = readSaveData();
+  if (!data) return '';
+  const sys = STAR_SYSTEMS[data.currentSystemIdx] || STAR_SYSTEMS[0];
+  const d = new Date(data.savedAt || Date.now());
+  const time = d.toLocaleTimeString(I18N[currentLang].locale, { hour: '2-digit', minute: '2-digit' });
+  return t('saveInfoFmt', {
+    sys: loc(sys.name),
+    wave: data.wave || 1,
+    cr: data.credits || 0,
+    time
+  });
+}
+
+function saveGame(silent = false) {
+  if (gameState === 'START' || gameState === 'GAMEOVER' || gameState === 'HYPERJUMP') return false;
+  try {
+    const snapshot = {
+      version: 1,
+      savedAt: Date.now(),
+      currentSystemIdx,
+      credits,
+      totalCreditsEarned,
+      score,
+      wave,
+      wavesCleared,
+      kills,
+      mode,
+      fleetTactic,
+      hyperCoreLevel,
+      hyperCells,
+      upgrades: { ...upgrades },
+      dockedPlanetId: dockedPlanet ? dockedPlanet.id : null,
+      player: {
+        x: player.x, y: player.y, z: player.z,
+        yaw: player.yaw, pitch: player.pitch, roll: player.roll,
+        orient: player.orient ? { ...player.orient } : quatIdentity(),
+        speed: player.speed,
+        hull: player.hull,
+        shield: player.shield,
+        energy: player.energy,
+        boost: player.boost,
+        missiles: player.missiles
+      },
+      allies: allies.map(a => ({
+        id: a.id, hp: a.hp, x: a.x, y: a.y, z: a.z,
+        yaw: a.yaw, pitch: a.pitch, fireCd: a.fireCd, missileCd: a.missileCd, healCd: a.healCd
+      })),
+      enemies: enemies.map(e => ({
+        type: e.type, x: e.x, y: e.y, z: e.z,
+        yaw: e.yaw, pitch: e.pitch, roll: e.roll,
+        hp: e.hp, maxHp: e.maxHp, shield: e.shield, maxShield: e.maxShield,
+        shieldDelay: e.shieldDelay, radius: e.radius, speed: e.speed,
+        leadFactor: e.leadFactor, projSpeed: e.projSpeed,
+        fireTimer: e.fireTimer, missileCd: e.missileCd, burstLeft: e.burstLeft,
+        burstCd: e.burstCd, patternIdx: e.patternIdx, strafeDir: e.strafeDir,
+        strafeTimer: e.strafeTimer, evadeTimer: e.evadeTimer, phase: e.phase,
+        spawnedEscorts: e.spawnedEscorts, points: e.points,
+        coinCount: e.coinCount, coinVal: e.coinVal
+      })),
+      coins: coins.map(c => ({
+        x: c.x, y: c.y, z: c.z, vx: c.vx, vy: c.vy, vz: c.vz,
+        value: c.value, ry: c.ry, life: c.life
+      }))
+    };
+    localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(snapshot));
+    if (typeof refreshSaveButtons === 'function') refreshSaveButtons();
+    if (!silent) {
+      audio.playUpgrade();
+      showStatusNotice(t('savedToast'));
+      if (gameState === 'PLAYING') addFloatingText(t('savedToast'), '#4dff88');
+    }
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function loadGame() {
+  const data = readSaveData();
+  if (!data) {
+    showStatusNotice(t('noSaveToast'));
+    return false;
+  }
+
+  audio.cancelHyperjump();
+  audio.setBoost(false);
+  clearInputs();
+  centerMouse();
+
+  upgrades = {
+    laser: 1, missile: 1, hull: 1, shield: 1, engine: 1, cooling: 1, magnet: 1,
+    ...(data.upgrades || {})
+  };
+  const sp = data.player || {};
+  player = {
+    x: sp.x || 0, y: sp.y || 0, z: sp.z || 0,
+    yaw: sp.yaw || 0, pitch: sp.pitch || 0, roll: sp.roll || 0,
+    orient: sp.orient ? quatNormalize(sp.orient) : quatIdentity(),
+    speed: sp.speed || 48,
+    vx: 0, vy: 0, vz: 0,
+    hull: 120, maxHull: 120,
+    shield: 110, maxShield: 110,
+    shieldRegen: 11, shieldDelay: 0,
+    energy: sp.energy !== undefined ? sp.energy : 100, maxEnergy: 100, overheated: false,
+    boost: sp.boost !== undefined ? sp.boost : 100, maxBoost: 100, boostSpeed: 215, boosting: false,
+    missiles: sp.missiles !== undefined ? sp.missiles : 6, maxMissiles: 6, missileDamage: 220,
+    missileSplashRadius: 55, missileMaxCd: 1.0, missileSpeed: 480,
+    laserDamage: 18, magnetRadius: 105, crBonusMult: 1,
+    coolRate: 28, laserEnergyCost: 5.4,
+    fireCd: 0, missileCd: 0, shake: 0, swayX: 0, swayY: 0, recoil: 0
+  };
+  applyUpgradesToStats();
+  if (sp.hull !== undefined) player.hull = Math.max(1, Math.min(player.maxHull, sp.hull));
+  if (sp.shield !== undefined) player.shield = Math.max(0, Math.min(player.maxShield, sp.shield));
+  if (sp.missiles !== undefined) player.missiles = Math.max(0, Math.min(player.maxMissiles, sp.missiles));
+
+  score = data.score || 0;
+  credits = data.credits || 0;
+  totalCreditsEarned = data.totalCreditsEarned || credits;
+  wave = data.wave || 1;
+  wavesCleared = data.wavesCleared || 0;
+  kills = data.kills || 0;
+  fleetTactic = data.fleetTactic === 'DEFEND' ? 'DEFEND' : 'ATTACK';
+  hyperCoreLevel = data.hyperCoreLevel || 0;
+  hyperCells = data.hyperCells || 0;
+  jumpAnim = { active: false, timer: 0, targetSys: 0, swapped: false };
+  floatingTexts = [];
+  hitmarkerTimer = 0;
+  muzzleFlash = 0;
+  damageFlash = 0;
+  incomingMissileTimer = 0;
+  lockedTarget = null;
+  nearbyPlanet = null;
+  dockedPlanet = null;
+
+  loadSystem(data.currentSystemIdx || 0, false);
+  mode = data.mode === 'WAVE' ? 'WAVE' : 'FREE_FLIGHT';
+
+  allies = (data.allies || []).slice(0, 6).map(a => {
+    const def = FLEET_DEFS.find(d => d.id === a.id) || FLEET_DEFS[0];
+    return {
+      id: def.id,
+      hp: Math.max(1, Math.min(def.hp, a.hp || def.hp)),
+      maxHp: def.hp,
+      speed: def.speed,
+      damage: def.damage,
+      fireRate: def.fireRate,
+      hasMissiles: !!def.hasMissiles,
+      healer: !!def.healer,
+      radius: def.radius,
+      mesh: def.mesh,
+      x: a.x || player.x, y: a.y || player.y, z: a.z || player.z - 40,
+      vx: 0, vy: 0, vz: 0,
+      yaw: a.yaw || player.yaw, pitch: a.pitch || 0,
+      fireCd: a.fireCd || 0.4,
+      missileCd: a.missileCd || 3.5,
+      healCd: a.healCd || 4.0
+    };
+  });
+
+  enemies = (data.enemies || []).map(e => ({
+    ...e,
+    vx: 0, vy: 0, vz: 0,
+    mesh: getEnemyMesh(e.type)
+  }));
+
+  coins = (data.coins || []).map(c => ({ ...c }));
+
+  startScreen.classList.add('hidden');
+  pauseScreen.classList.add('hidden');
+  hangarScreen.classList.add('hidden');
+  starmapScreen.classList.add('hidden');
+  gameoverScreen.classList.add('hidden');
+  btnDockPrompt.classList.add('hidden');
+
+  if (mode === 'FREE_FLIGHT' && data.dockedPlanetId) {
+    const pl = planets.find(p => p.id === data.dockedPlanetId);
+    if (pl) {
+      dockAtPlanet(pl, true);
+      showStatusNotice(t('loadedToast'));
+      return true;
+    }
+  }
+
+  gameState = 'PLAYING';
+  touchControls.classList.add('active');
+  needsStaticRender = true;
+  if (typeof engagePointerLock === 'function') engagePointerLock();
+  showStatusNotice(t('loadedToast'));
+  addFloatingText(t('loadedToast'), '#38f3ff');
+  return true;
+}
+
 function spawnAsteroids(count) {
   const sys = getCurrentSystem();
   for (let i = 0; i < count; i++) {
@@ -264,8 +509,8 @@ function startWave(num) {
   }
 
   waveBannerTimer = 3.4;
-  waveBannerText = isBossWave ? `ВОЛНА ${num} — ТЯЖЁЛЫЙ КРЕЙСЕР!` : `ВОЛНА ${num}`;
-  waveBannerSub = `${getCurrentSystem().name.toUpperCase()} • УНИЧТОЖЬТЕ ВСЕ ЦЕЛИ`;
+  waveBannerText = isBossWave ? t('bannerWaveBoss', { n: num }) : t('bannerWaveTitle', { n: num });
+  waveBannerSub = t('bannerWaveSub', { sys: loc(getCurrentSystem().name).toUpperCase() });
 }
 
 function spawnEnemy(type, originPos = null) {
@@ -278,10 +523,10 @@ function spawnEnemy(type, originPos = null) {
   const totalMult = sys.hpMult * waveMult;
 
   const cfg = {
-    scout:       { label: 'РАЗВЕДЧИК',     baseHp: 115, baseShield: 0,   radius: 12, speed: 92, lead: 0.28, projSpeed: 295, mesh: MESH_SCOUT,       pts: 220,  coins: 3,  coinVal: 22 },
-    interceptor: { label: 'ПЕРЕХВАТЧИК',   baseHp: 195, baseShield: 30,  radius: 15, speed: 84, lead: 0.52, projSpeed: 325, mesh: MESH_INTERCEPTOR, pts: 420,  coins: 4,  coinVal: 28 },
-    assault:     { label: 'ШТУРМОВИК',     baseHp: 330, baseShield: 110, radius: 19, speed: 66, lead: 0.65, projSpeed: 305, mesh: MESH_ASSAULT,     pts: 720,  coins: 6,  coinVal: 35 },
-    boss:        { label: 'КРЕЙСЕР (БОСС)', baseHp: 980, baseShield: 380, radius: 36, speed: 44, lead: 0.78, projSpeed: 340, mesh: MESH_BOSS,        pts: 2600, coins: 16, coinVal: 45 }
+    scout:       { baseHp: 115, baseShield: 0,   radius: 12, speed: 92, lead: 0.28, projSpeed: 295, mesh: MESH_SCOUT,       pts: 220,  coins: 3,  coinVal: 22 },
+    interceptor: { baseHp: 195, baseShield: 30,  radius: 15, speed: 84, lead: 0.52, projSpeed: 325, mesh: MESH_INTERCEPTOR, pts: 420,  coins: 4,  coinVal: 28 },
+    assault:     { baseHp: 330, baseShield: 110, radius: 19, speed: 66, lead: 0.65, projSpeed: 305, mesh: MESH_ASSAULT,     pts: 720,  coins: 6,  coinVal: 35 },
+    boss:        { baseHp: 980, baseShield: 380, radius: 36, speed: 44, lead: 0.78, projSpeed: 340, mesh: MESH_BOSS,        pts: 2600, coins: 16, coinVal: 45 }
   }[type];
 
   const hp = Math.round(cfg.baseHp * totalMult);
@@ -293,7 +538,6 @@ function spawnEnemy(type, originPos = null) {
 
   const enemy = {
     type,
-    label: cfg.label,
     x: sx, y: sy, z: sz,
     vx: 0, vy: 0, vz: 0,
     yaw: 0, pitch: 0, roll: 0,
@@ -329,7 +573,6 @@ function hireAlly(defId) {
   if (!def) return;
   const ally = {
     id: def.id,
-    name: def.short,
     hp: def.hp, maxHp: def.hp,
     speed: def.speed,
     damage: def.damage,
@@ -341,6 +584,7 @@ function hireAlly(defId) {
     x: player.x + (Math.random() - 0.5) * 80,
     y: player.y + (Math.random() - 0.5) * 40,
     z: player.z - 45,
+    vx: 0, vy: 0, vz: 0,
     yaw: player.yaw, pitch: 0,
     fireCd: 0.4,
     missileCd: 3.5,

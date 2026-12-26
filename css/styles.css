@@ -110,6 +110,57 @@ html, body {
   color: #fff;
 }
 
+.mini-btn.save-btn {
+  color: var(--neon-green);
+  border-color: #2f7d52;
+}
+
+.mini-btn.save-btn:hover {
+  border-color: var(--neon-green);
+  color: #fff;
+}
+
+.mini-btn.lang-btn {
+  color: var(--neon-amber);
+  border-color: #8a6620;
+}
+
+.mini-btn.lang-btn:hover {
+  border-color: var(--neon-amber);
+  color: #fff;
+}
+
+#status-toast {
+  position: absolute;
+  top: 46px;
+  right: 12px;
+  z-index: 30;
+  padding: 6px 12px;
+  border-radius: 5px;
+  border: 2px solid var(--neon-green);
+  background: rgba(6, 28, 18, 0.94);
+  color: var(--neon-green);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+#status-toast.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.save-info {
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--neon-green);
+  letter-spacing: 0.4px;
+}
+
 #action-prompt-bar {
   position: absolute;
   bottom: 24%;

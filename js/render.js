@@ -165,7 +165,7 @@ function render() {
     ctx.textAlign = 'center';
     ctx.font = 'bold 11px monospace';
     ctx.fillStyle = '#38f3ff';
-    ctx.fillText('ГИПЕРПРЫЖОК...', CX, CY - 10);
+    ctx.fillText(t('warpText'), CX, CY - 10);
     ctx.textAlign = 'left';
     return;
   }
@@ -204,6 +204,7 @@ function renderWorldMarkers(basis) {
         sx = Math.round(p.x); sy = Math.round(p.y); onScreen = true;
       }
     }
+    const pName = loc(pl.name);
     if (onScreen) {
       const rRing = Math.max(9, Math.min(44, (pl.radius * 1.15 * FOV) / c.z));
       ctx.strokeStyle = dist < pl.dockDist ? '#4dff88' : pl.hudColor;
@@ -211,14 +212,14 @@ function renderWorldMarkers(basis) {
       ctx.beginPath(); ctx.arc(sx, sy, Math.round(rRing), 0, Math.PI * 2); ctx.stroke();
       ctx.fillStyle = pl.hudColor;
       ctx.font = 'bold 7px monospace'; ctx.textAlign = 'center';
-      ctx.fillText(`${pl.name} (${dist}м)`, sx, sy - Math.round(rRing) - 4);
+      ctx.fillText(`${pName} (${dist}${t('distUnit')})`, sx, sy - Math.round(rRing) - 4);
     } else {
       const edge = getEdgePoint(c);
       ctx.fillStyle = pl.hudColor;
       ctx.fillRect(edge.x - 2, edge.y - 2, 4, 4);
       ctx.font = 'bold 6px monospace'; ctx.textAlign = 'center';
-      const shortName = pl.name.split(/[-\s]/)[0];
-      ctx.fillText(`${shortName} ${dist}м`, edge.x, edge.y + 8);
+      const shortName = pName.split(/[-\s]/)[0];
+      ctx.fillText(`${shortName} ${dist}${t('distUnit')}`, edge.x, edge.y + 8);
     }
   }
 
@@ -286,8 +287,8 @@ function renderWorldMarkers(basis) {
     if (isLocked) {
       ctx.fillStyle = '#ffbe3b';
       ctx.font = 'bold 7px monospace'; ctx.textAlign = 'center';
-      const shTxt = e.maxShield > 0 ? ` +${Math.ceil(e.shield)}Щ` : '';
-      ctx.fillText(`${e.label} ${Math.ceil(e.hp)}/${e.maxHp}${shTxt}`, x, y + r + 8);
+      const shTxt = e.maxShield > 0 ? t('hudLockShield', { sh: Math.ceil(e.shield) }) : '';
+      ctx.fillText(`${getEnemyLabel(e.type)} ${Math.ceil(e.hp)}/${e.maxHp}${shTxt}`, x, y + r + 8);
     }
   }
 
@@ -443,10 +444,10 @@ function renderCockpitAndHUD(basis) {
   ctx.lineTo(W - 132, H - 47); ctx.lineTo(W - 78, H - 43); ctx.lineTo(W + 10, H - 36);
   ctx.stroke();
 
-  drawHudBar(14, H - 31, 92, 6, player.hull / player.maxHull, player.hull <= player.maxHull * 0.3 ? '#ff3b5c' : '#4dff88', `БРОНЯ ${Math.ceil(player.hull)}`);
-  drawHudBar(14, H - 15, 92, 6, player.shield / player.maxShield, '#38f3ff', `ЩИТ ${Math.ceil(player.shield)}`);
-  drawHudBar(W - 106, H - 31, 92, 6, player.energy / player.maxEnergy, player.overheated ? '#ff3b5c' : '#ffbe3b', player.overheated ? 'ПЕРЕГРЕВ!' : 'ЛАЗЕР');
-  drawHudBar(W - 106, H - 15, 92, 6, player.boost / player.maxBoost, '#c85cff', 'ФОРСАЖ');
+  drawHudBar(14, H - 31, 92, 6, player.hull / player.maxHull, player.hull <= player.maxHull * 0.3 ? '#ff3b5c' : '#4dff88', t('hudHull', { n: Math.ceil(player.hull) }));
+  drawHudBar(14, H - 15, 92, 6, player.shield / player.maxShield, '#38f3ff', t('hudShield', { n: Math.ceil(player.shield) }));
+  drawHudBar(W - 106, H - 31, 92, 6, player.energy / player.maxEnergy, player.overheated ? '#ff3b5c' : '#ffbe3b', player.overheated ? t('hudOverheat') : t('hudLaser'));
+  drawHudBar(W - 106, H - 15, 92, 6, player.boost / player.maxBoost, '#c85cff', t('hudBoost'));
 
   const rx = Math.round(W / 2), ry = H - 23, rw = 40, rh = 15;
   drawRadarGrid(rx, ry, rw, rh);
@@ -477,8 +478,8 @@ function renderCockpitAndHUD(basis) {
 
   ctx.fillStyle = player.missiles > 0 ? '#ffbe3b' : '#5b6c85';
   ctx.font = 'bold 6px monospace'; ctx.textAlign = 'center';
-  const cdTxt = player.missileCd > 0 ? ` (${player.missileCd.toFixed(1)}с)` : '';
-  ctx.fillText(`РАКЕТЫ [F]: ${player.missiles}/${player.maxMissiles}${cdTxt}`, rx, H - 2);
+  const cdTxt = player.missileCd > 0 ? ` (${player.missileCd.toFixed(1)}${t('secUnit')})` : '';
+  ctx.fillText(t('hudMissiles', { cur: player.missiles, max: player.maxMissiles, cd: cdTxt }), rx, H - 2);
 
   if (player.missileCd > 0) {
     const ratio = 1 - Math.min(1, player.missileCd / player.missileMaxCd);
@@ -493,37 +494,38 @@ function renderCockpitAndHUD(basis) {
   ctx.textAlign = 'left';
   ctx.font = 'bold 8px monospace';
   ctx.fillStyle = '#ffd740';
-  ctx.fillText(`МОНЕТЫ: ${credits} CR`, 8, 12);
+  ctx.fillText(t('hudCredits', { n: credits }), 8, 12);
   ctx.fillStyle = '#38f3ff';
-  ctx.fillText(`СИСТЕМА: ${getCurrentSystem().name.toUpperCase()}`, 8, 22);
+  ctx.fillText(t('hudSystem', { name: loc(getCurrentSystem().name).toUpperCase() }), 8, 22);
   if (mode === 'WAVE') {
     ctx.fillStyle = '#ff3b5c';
-    ctx.fillText(`ВОЛНА ${wave} • ВРАГОВ: ${enemies.length}`, 8, 32);
+    ctx.fillText(t('hudWave', { n: wave, c: enemies.length }), 8, 32);
   } else {
     ctx.fillStyle = '#4dff88';
-    ctx.fillText(`СВОБОДНЫЙ ПОЛЁТ • [N] ВОЛНА ${wave + 1}`, 8, 32);
+    ctx.fillText(t('hudFreeFlight', { n: wave + 1 }), 8, 32);
   }
 
   if (gameState === 'PLAYING' && !mouse.locked) {
     ctx.fillStyle = 'rgba(255, 190, 59, 0.85)';
     ctx.font = 'bold 6px monospace';
     ctx.textAlign = 'right';
-    ctx.fillText('КЛИК — ЗАФИКСИРОВАТЬ МЫШЬ', W - 8, H - 42);
+    ctx.fillText(t('hudClickLock'), W - 8, H - 42);
     ctx.textAlign = 'left';
   }
 
   if (allies.length > 0) {
     ctx.fillStyle = '#4dff88';
     ctx.font = 'bold 6px monospace';
-    ctx.fillText(`ФЛОТ (${allies.length}/6) [G:${fleetTactic === 'ATTACK' ? 'АТАКА' : 'ЗАЩИТА'}]`, 8, 44);
+    const modeTxt = fleetTactic === 'ATTACK' ? t('tacticAttackShort') : t('tacticDefendShort');
+    ctx.fillText(t('hudFleet', { n: allies.length, mode: modeTxt }), 8, 44);
     allies.forEach((al, idx) => {
       const y = 50 + idx * 8;
       ctx.fillStyle = '#cfe8ff';
-      ctx.fillText(al.name, 8, y + 4);
+      ctx.fillText(getAllyName(al.id), 8, y + 4);
       ctx.fillStyle = '#0a1e26';
-      ctx.fillRect(34, y, 28, 4);
+      ctx.fillRect(38, y, 28, 4);
       ctx.fillStyle = '#4dff88';
-      ctx.fillRect(34, y, Math.round(28 * Math.max(0, al.hp / al.maxHp)), 4);
+      ctx.fillRect(38, y, Math.round(28 * Math.max(0, al.hp / al.maxHp)), 4);
     });
   }
 
@@ -538,15 +540,15 @@ function renderCockpitAndHUD(basis) {
       ctx.fillStyle = '#38f3ff'; ctx.fillRect(bx + 1, 17, Math.round((bw - 2) * Math.max(0, boss.shield / boss.maxShield)), 1);
     }
     ctx.fillStyle = '#ffffff'; ctx.font = 'bold 6px monospace'; ctx.textAlign = 'center';
-    const bsh = boss.shield > 0 ? ` • ЩИТ ${Math.ceil(boss.shield)}` : '';
-    ctx.fillText(`КРЕЙСЕР ${Math.ceil(boss.hp)}/${boss.maxHp} HP${bsh}`, CX, 26);
+    const bsh = boss.shield > 0 ? t('hudBossShield', { sh: Math.ceil(boss.shield) }) : '';
+    ctx.fillText(t('hudBossBar', { hp: Math.ceil(boss.hp), max: boss.maxHp, sh: bsh }), CX, 26);
   }
 
   if (incomingMissileTimer > 0 && Math.floor(gameTime * 10) % 2 === 0) {
     ctx.textAlign = 'center';
     ctx.font = 'bold 8px monospace';
     ctx.fillStyle = '#ff3b5c';
-    ctx.fillText('▲ РАКЕТНАЯ АТАКА! ▲', CX, 38);
+    ctx.fillText(t('hudIncomingMissile'), CX, 38);
   }
 
   if (waveBannerTimer > 0) {

@@ -1,25 +1,27 @@
 'use strict';
 
 const PLANET_SCENE_THEMES = {
-  terra:    { border: '#4dff88', glow: 'rgba(77, 255, 136, 0.28)',  tag: 'ЗЕЛЁНЫЙ БИОКУПОЛ • ОРБИТАЛЬНЫЙ ДОК' },
-  vulcan:   { border: '#ff7b3b', glow: 'rgba(255, 123, 59, 0.28)',  tag: 'ВУЛКАНИЧЕСКАЯ КАЛЬДЕРА • ПЛАВИЛЬНЫЙ ДОК' },
-  azuria:   { border: '#38f3ff', glow: 'rgba(56, 243, 255, 0.28)',  tag: 'КРИСТАЛЬНЫЙ ГОРИЗОНТ • КОЛЬЦЕВОЙ ПРИЧАЛ' },
-  ares:     { border: '#ff4d6d', glow: 'rgba(255, 77, 109, 0.28)',  tag: 'КРАСНЫЕ КАНЬОНЫ • ВОЕННАЯ ВЕРФЬ' },
-  onyx:     { border: '#ffbe3b', glow: 'rgba(255, 190, 59, 0.28)',  tag: 'АСТЕРОИДНЫЙ ЗАВОД • ЗОЛОТОЙ ПРИЧАЛ' },
-  crimson:  { border: '#ff6bff', glow: 'rgba(255, 107, 255, 0.28)', tag: 'НЕОНОВЫЙ КОМПЛЕКС • НОЧНОЙ ДОК' },
-  glacius:  { border: '#38f3ff', glow: 'rgba(56, 243, 255, 0.30)',  tag: 'ЛЕДЯНЫЕ ПИКИ • ПОЛЯРНАЯ СТАНЦИЯ' },
-  etheria:  { border: '#4dff88', glow: 'rgba(77, 255, 136, 0.26)',  tag: 'ПАРЯЩИЕ ОСТРОВА • БИО-ТЕРМИНАЛ' },
-  outpost0: { border: '#80d8ff', glow: 'rgba(128, 216, 255, 0.28)', tag: 'АРКТИЧЕСКАЯ ПЛАТФОРМА • АВАНПОСТ 0' },
-  chronos:  { border: '#ffd740', glow: 'rgba(255, 215, 64, 0.30)',  tag: 'ЗОЛОТЫЕ КОЛЬЦА • ХРОНО-ЦИТАДЕЛЬ' },
-  titan:    { border: '#c85cff', glow: 'rgba(200, 92, 255, 0.30)',  tag: 'ОБСИДИАНОВЫЕ ШПИЛИ • ТРОН ТИТАНА' },
-  singular: { border: '#ff7b3b', glow: 'rgba(255, 123, 59, 0.32)',  tag: 'ГОРИЗОНТ СОБЫТИЙ • СТАНЦИЯ СИНГУЛЯР' }
+  terra:    { border: '#4dff88', glow: 'rgba(77, 255, 136, 0.28)',  tag: { en: 'GREEN BIODOME • ORBITAL DOCK', ru: 'ЗЕЛЁНЫЙ БИОКУПОЛ • ОРБИТАЛЬНЫЙ ДОК' } },
+  vulcan:   { border: '#ff7b3b', glow: 'rgba(255, 123, 59, 0.28)',  tag: { en: 'VOLCANIC CALDERA • SMELTER DOCK', ru: 'ВУЛКАНИЧЕСКАЯ КАЛЬДЕРА • ПЛАВИЛЬНЫЙ ДОК' } },
+  azuria:   { border: '#38f3ff', glow: 'rgba(56, 243, 255, 0.28)',  tag: { en: 'CRYSTAL HORIZON • RING PIER', ru: 'КРИСТАЛЬНЫЙ ГОРИЗОНТ • КОЛЬЦЕВОЙ ПРИЧАЛ' } },
+  ares:     { border: '#ff4d6d', glow: 'rgba(255, 77, 109, 0.28)',  tag: { en: 'RED CANYONS • MILITARY SHIPYARD', ru: 'КРАСНЫЕ КАНЬОНЫ • ВОЕННАЯ ВЕРФЬ' } },
+  onyx:     { border: '#ffbe3b', glow: 'rgba(255, 190, 59, 0.28)',  tag: { en: 'ASTEROID FOUNDRY • GOLD BERTH', ru: 'АСТЕРОИДНЫЙ ЗАВОД • ЗОЛОТОЙ ПРИЧАЛ' } },
+  crimson:  { border: '#ff6bff', glow: 'rgba(255, 107, 255, 0.28)', tag: { en: 'NEON COMPLEX • NIGHT DOCK', ru: 'НЕОНОВЫЙ КОМПЛЕКС • НОЧНОЙ ДОК' } },
+  glacius:  { border: '#38f3ff', glow: 'rgba(56, 243, 255, 0.30)',  tag: { en: 'GLACIAL PEAKS • POLAR STATION', ru: 'ЛЕДЯНЫЕ ПИКИ • ПОЛЯРНАЯ СТАНЦИЯ' } },
+  etheria:  { border: '#4dff88', glow: 'rgba(77, 255, 136, 0.26)',  tag: { en: 'FLOATING ISLES • BIO-TERMINAL', ru: 'ПАРЯЩИЕ ОСТРОВА • БИО-ТЕРМИНАЛ' } },
+  outpost0: { border: '#80d8ff', glow: 'rgba(128, 216, 255, 0.28)', tag: { en: 'ARCTIC PLATFORM • OUTPOST 0', ru: 'АРКТИЧЕСКАЯ ПЛАТФОРМА • АВАНПОСТ 0' } },
+  chronos:  { border: '#ffd740', glow: 'rgba(255, 215, 64, 0.30)',  tag: { en: 'GOLDEN RINGS • CHRONO CITADEL', ru: 'ЗОЛОТЫЕ КОЛЬЦА • ХРОНО-ЦИТАДЕЛЬ' } },
+  titan:    { border: '#c85cff', glow: 'rgba(200, 92, 255, 0.30)',  tag: { en: 'OBSIDIAN SPIRES • TITAN THRONE', ru: 'ОБСИДИАНОВЫЕ ШПИЛИ • ТРОН ТИТАНА' } },
+  singular: { border: '#ff7b3b', glow: 'rgba(255, 123, 59, 0.32)',  tag: { en: 'EVENT HORIZON • SINGULAR STATION', ru: 'ГОРИЗОНТ СОБЫТИЙ • СТАНЦИЯ СИНГУЛЯР' } }
 };
 
 function getPlanetSceneTheme(planetId) {
-  return PLANET_SCENE_THEMES[planetId] || {
+  const th = PLANET_SCENE_THEMES[planetId];
+  if (th) return { border: th.border, glow: th.glow, tag: loc(th.tag) };
+  return {
     border: '#38f3ff',
     glow: 'rgba(56, 243, 255, 0.25)',
-    tag: 'ОРБИТАЛЬНЫЙ АНГАР'
+    tag: currentLang === 'ru' ? 'ОРБИТАЛЬНЫЙ АНГАР' : 'ORBITAL HANGAR'
   };
 }
 

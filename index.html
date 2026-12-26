@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ЗВЁЗДНЫЙ ПИКСЕЛЬ 3D</title>
+  <title>STAR PIXEL 3D</title>
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
@@ -12,55 +12,65 @@
     <div id="crt-overlay"></div>
 
     <div id="top-controls">
-      <button id="btn-starmap" class="mini-btn map-btn" title="Звёздная карта (J)">КАРТА [J]</button>
-      <button id="btn-crt" class="mini-btn" title="Переключить CRT-фильтр (C)">CRT: ВКЛ</button>
-      <button id="btn-sound" class="mini-btn" title="Вкл/выкл звук (M)">ЗВУК: ВКЛ</button>
-      <button id="btn-pause" class="mini-btn" title="Пауза (P / Esc)">ПАУЗА</button>
+      <button id="btn-lang" class="mini-btn lang-btn" title="Switch language (EN / RU)">LANG: EN</button>
+      <button id="btn-save" class="mini-btn save-btn" title="Save game (K)">SAVE [K]</button>
+      <button id="btn-starmap" class="mini-btn map-btn" title="Star Map (J)">MAP [J]</button>
+      <button id="btn-crt" class="mini-btn" title="Toggle CRT filter (C)">CRT: ON</button>
+      <button id="btn-sound" class="mini-btn" title="Toggle sound (M)">SFX: ON</button>
+      <button id="btn-pause" class="mini-btn" title="Pause (P / Esc)">PAUSE</button>
     </div>
 
+    <div id="status-toast">GAME SAVED</div>
+
     <div id="action-prompt-bar">
-      <button id="btn-dock-prompt" class="dock-prompt-btn hidden">[E] СТЫКОВКА: ТЕРРА-НОВА</button>
+      <button id="btn-dock-prompt" class="dock-prompt-btn hidden">[E] DOCK: TERRA-NOVA</button>
     </div>
 
     <div id="start-screen" class="overlay">
       <div class="modal-card">
-        <h1 class="game-title">ЗВЁЗДНЫЙ ПИКСЕЛЬ 3D</h1>
-        <div class="game-subtitle">Космический 3D-экшен • Флот союзников • 4 Звёздные системы</div>
-        <div style="font-size:12.5px; color:#c8e2ff; line-height:1.45;">
-          Отбейте <b>Волну 1</b> (враги стали умнее и опаснее!), соберите монеты <b>CR</b> и переходите в <b>свободный полёт</b>.
-          Летайте к 3D-планетам, качайте корабль и ракеты, нанимайте <b>боевой флот союзников</b> и купите
-          <b>Квантовое Гипер-ядро</b> для прыжков в другие звёздные системы!
+        <h1 id="start-title" class="game-title">STAR PIXEL 3D</h1>
+        <div id="start-subtitle" class="game-subtitle">3D Space Action • Allied Fleet • 4 Star Systems</div>
+        <div id="start-intro" style="font-size:12.5px; color:#c8e2ff; line-height:1.45;">
+          Beat <b>Wave 1</b> (smart armored enemies!), collect <b>CR</b> coins and enter <b>free flight</b>.
+          Fly to 3D planets, upgrade your ship and missiles, hire an <b>allied combat fleet</b>, and buy a
+          <b>Quantum Hypercore</b> to jump across star systems!
         </div>
 
         <div class="controls-grid">
-          <div><span class="key-badge">МЫШЬ / СТРЕЛКИ</span> Прицел и поворот</div>
-          <div><span class="key-badge">W / S</span> (<span class="key-badge">Q</span> газ) Газ / тормоз</div>
-          <div><span class="key-badge">A / D</span> Стрейф и крен</div>
-          <div><span class="key-badge">SHIFT</span> Гипер-форсаж</div>
-          <div><span class="key-badge">ЛКМ / ПРОБЕЛ</span> Плазменные лазеры</div>
-          <div><span class="key-badge">ПКМ / F</span> Умная ракета (сплэш-урон)</div>
-          <div><span class="key-badge">E</span> Стыковка с планетой (после волны)</div>
-          <div><span class="key-badge">N</span> Следующая волна</div>
-          <div><span class="key-badge">G</span> Тактика флота (АТАКА/ЗАЩИТА)</div>
-          <div><span class="key-badge">J</span> Звёздная карта систем</div>
-          <div><span class="key-badge">L</span> Повторный захват мыши</div>
-          <div><span class="key-badge">P / ESC</span> Пауза</div>
+          <div id="ctrl-mouse"><span class="key-badge">MOUSE / ARROWS</span> Aim & turn</div>
+          <div id="ctrl-throttle"><span class="key-badge">W / S</span> (<span class="key-badge">Q</span> thrust) Throttle / brake</div>
+          <div id="ctrl-roll"><span class="key-badge">A / D</span> Roll / tilt ship</div>
+          <div id="ctrl-boost"><span class="key-badge">SHIFT</span> Hyper-boost</div>
+          <div id="ctrl-laser"><span class="key-badge">LMB / SPACE</span> Plasma lasers</div>
+          <div id="ctrl-missile"><span class="key-badge">RMB / F</span> Smart missile (splash)</div>
+          <div id="ctrl-dock"><span class="key-badge">E</span> Dock at planet (after wave)</div>
+          <div id="ctrl-wave"><span class="key-badge">N</span> Next wave</div>
+          <div id="ctrl-fleet"><span class="key-badge">G</span> Fleet tactic (ATTACK/DEFEND)</div>
+          <div id="ctrl-map"><span class="key-badge">J</span> Galactic star map</div>
+          <div id="ctrl-save"><span class="key-badge">K</span> Quick save</div>
+          <div id="ctrl-pause"><span class="key-badge">P / ESC</span> Pause (<span class="key-badge">L</span> lock mouse)</div>
         </div>
 
-        <button id="btn-start" class="primary-btn">ЗАПУСК МИССИИ</button>
-        <div style="font-size:11px; color:#8aa8cc; margin-top:8px;">
-          Во время полёта курсор скрыт и зафиксирован, а камера свободно вращается на 360° в любую сторону.
+        <div>
+          <button id="btn-start" class="primary-btn">START MISSION</button>
+          <button id="btn-continue" class="primary-btn green" style="display:none;">CONTINUE SAVE</button>
+        </div>
+        <div id="start-save-info" class="save-info" style="display:none;"></div>
+        <div id="start-foot" style="font-size:11px; color:#8aa8cc; margin-top:8px;">
+          During flight the cursor is hidden and locked, and the camera rotates freely 360° in every direction.
         </div>
       </div>
     </div>
 
     <div id="pause-screen" class="overlay hidden">
       <div class="modal-card">
-        <h2 class="game-title" style="font-size:28px;">ПАУЗА</h2>
-        <div class="game-subtitle">Системы корабля в режиме ожидания</div>
+        <h2 id="pause-title" class="game-title" style="font-size:28px;">PAUSED</h2>
+        <div id="pause-subtitle" class="game-subtitle">Ship systems on standby</div>
         <div style="margin: 18px 0;">
-          <button id="btn-resume" class="primary-btn">ПРОДОЛЖИТЬ</button>
-          <button id="btn-menu" class="primary-btn red">В МЕНЮ</button>
+          <button id="btn-resume" class="primary-btn">RESUME</button>
+          <button id="btn-pause-save" class="primary-btn green">SAVE GAME</button>
+          <button id="btn-pause-load" class="primary-btn amber">LOAD SAVE</button>
+          <button id="btn-menu" class="primary-btn red">MAIN MENU</button>
         </div>
       </div>
     </div>
@@ -69,43 +79,46 @@
       <div class="hangar-card">
         <div id="planet-scene-frame" class="planet-scene-frame">
           <canvas id="planet-scene-canvas" width="440" height="112"></canvas>
-          <div id="planet-scene-caption" class="planet-scene-caption">ОРБИТАЛЬНЫЙ АНГАР</div>
+          <div id="planet-scene-caption" class="planet-scene-caption">ORBITAL HANGAR</div>
         </div>
 
         <div class="hangar-header">
           <div class="planet-id-block">
             <div id="hangar-emblem" class="planet-emblem"></div>
             <div>
-              <h2 id="hangar-planet-name" class="planet-name">ТЕРРА-НОВА</h2>
-              <div id="hangar-planet-bonus" class="planet-bonus">Скидка -15%</div>
+              <h2 id="hangar-planet-name" class="planet-name">TERRA-NOVA</h2>
+              <div id="hangar-planet-bonus" class="planet-bonus">-15% discount</div>
             </div>
           </div>
           <div class="hangar-balance">
-            <div class="balance-label">БАЛАНС МОНЕТ</div>
+            <div id="hangar-balance-label" class="balance-label">CREDIT BALANCE</div>
             <div id="hangar-credits" class="balance-val">0 CR</div>
           </div>
         </div>
 
         <div class="hangar-status-strip">
-          <div class="status-pill"><span>БРОНЯ:</span><b id="h-stat-hull" style="color:var(--neon-green);">100/100</b></div>
-          <div class="status-pill"><span>ЩИТ:</span><b id="h-stat-shield" style="color:var(--neon-cyan);">100/100</b></div>
-          <div class="status-pill"><span>РАКЕТЫ:</span><b id="h-stat-missiles" style="color:var(--neon-amber);">6/6</b></div>
-          <div class="status-pill"><span>ФЛОТ:</span><b id="h-stat-fleet" style="color:var(--neon-green);">0/6</b></div>
-          <div class="status-pill"><span>ЯЧЕЙКИ:</span><b id="h-stat-cells" style="color:var(--neon-purple);">0 шт</b></div>
+          <div class="status-pill"><span id="lbl-hull">HULL:</span><b id="h-stat-hull" style="color:var(--neon-green);">120/120</b></div>
+          <div class="status-pill"><span id="lbl-shield">SHIELD:</span><b id="h-stat-shield" style="color:var(--neon-cyan);">110/110</b></div>
+          <div class="status-pill"><span id="lbl-missiles">MISSILES:</span><b id="h-stat-missiles" style="color:var(--neon-amber);">6/6</b></div>
+          <div class="status-pill"><span id="lbl-fleet">FLEET:</span><b id="h-stat-fleet" style="color:var(--neon-green);">0/6</b></div>
+          <div class="status-pill"><span id="lbl-cells">CELLS:</span><b id="h-stat-cells" style="color:var(--neon-purple);">0x</b></div>
         </div>
 
         <div class="hangar-tabs">
-          <button class="tab-btn active" data-tab="repair">РЕМОНТ</button>
-          <button class="tab-btn" data-tab="upgrades">АПГРЕЙДЫ</button>
-          <button class="tab-btn" data-tab="fleet">ФЛОТ</button>
-          <button class="tab-btn" data-tab="hyper">ГИПЕРПРЫЖОК / СИСТЕМЫ</button>
+          <button id="tab-repair" class="tab-btn active" data-tab="repair">REPAIR</button>
+          <button id="tab-upgrades" class="tab-btn" data-tab="upgrades">UPGRADES</button>
+          <button id="tab-fleet" class="tab-btn" data-tab="fleet">FLEET</button>
+          <button id="tab-hyper" class="tab-btn" data-tab="hyper">HYPERJUMP / SYSTEMS</button>
         </div>
 
         <div id="hangar-tab-content"></div>
 
         <div class="hangar-footer">
-          <button id="btn-undock" class="primary-btn green">ВЗЛЕТЕТЬ В КОСМОС</button>
-          <button id="btn-next-contract" class="primary-btn amber">КОНТРАКТ: ВОЛНА 2</button>
+          <div>
+            <button id="btn-undock" class="primary-btn green">LAUNCH TO SPACE</button>
+            <button id="btn-hangar-save" class="primary-btn">SAVE GAME</button>
+          </div>
+          <button id="btn-next-contract" class="primary-btn amber">CONTRACT: WAVE 2</button>
         </div>
       </div>
     </div>
@@ -114,62 +127,63 @@
       <div class="hangar-card" style="border-color: var(--neon-purple); box-shadow: 0 0 35px rgba(200, 92, 255, 0.25);">
         <div class="hangar-header">
           <div>
-            <h2 class="planet-name" style="color: var(--neon-purple);">ЗВЁЗДНАЯ КАРТА ГАЛАКТИКИ</h2>
-            <div id="map-core-status" class="planet-bonus" style="color: var(--neon-cyan);">Статус Гипер-ядра</div>
+            <h2 id="map-title" class="planet-name" style="color: var(--neon-purple);">GALACTIC STAR MAP</h2>
+            <div id="map-core-status" class="planet-bonus" style="color: var(--neon-cyan);">Hypercore status</div>
           </div>
           <div class="hangar-balance">
-            <div class="balance-label">ГИПЕР-ЯЧЕЙКИ</div>
-            <div id="map-cells-val" class="balance-val" style="color: var(--neon-purple);">0 шт</div>
+            <div id="map-cells-label" class="balance-label">HYPERCELLS</div>
+            <div id="map-cells-val" class="balance-val" style="color: var(--neon-purple);">0x</div>
           </div>
         </div>
         <div id="starmap-grid" class="shop-grid"></div>
         <div class="hangar-footer">
-          <div style="font-size:11px; color:#9ec0e6;">Купить Гипер-ядро и ячейки можно в ангаре любой планеты (вкладка «ГИПЕРПРЫЖОК»).</div>
-          <button id="btn-close-map" class="primary-btn purple">ЗАКРЫТЬ КАРТУ [J]</button>
+          <div id="map-foot" style="font-size:11px; color:#9ec0e6;">Buy a Hypercore and cells in any planet hangar ("HYPERJUMP" tab).</div>
+          <button id="btn-close-map" class="primary-btn purple">CLOSE MAP [J]</button>
         </div>
       </div>
     </div>
 
     <div id="gameover-screen" class="overlay hidden">
       <div class="modal-card danger">
-        <h2 class="game-title" style="color:var(--neon-red); font-size:28px;">КОРАБЛЬ УНИЧТОЖЕН</h2>
-        <div class="game-subtitle">Миссия прервана • Отчёт телеметрии</div>
+        <h2 id="go-title" class="game-title" style="color:var(--neon-red); font-size:28px;">SHIP DESTROYED</h2>
+        <div id="go-subtitle" class="game-subtitle">Mission aborted • Telemetry report</div>
 
         <div class="stats-grid">
           <div class="stat-box">
-            <div class="stat-label">Итоговый счёт</div>
+            <div id="lbl-stat-score" class="stat-label">Final score</div>
             <div id="stat-score" class="stat-value">0</div>
           </div>
           <div class="stat-box">
-            <div class="stat-label">Рекорд сектора</div>
+            <div id="lbl-stat-best" class="stat-label">Sector record</div>
             <div id="stat-best" class="stat-value" style="color:var(--neon-cyan);">0</div>
           </div>
           <div class="stat-box">
-            <div class="stat-label">Пройдено волн / Система</div>
+            <div id="lbl-stat-wave" class="stat-label">Waves cleared / System</div>
             <div id="stat-wave" class="stat-value" style="color:var(--neon-green); font-size:14px;">0</div>
           </div>
           <div class="stat-box">
-            <div class="stat-label">Сбито / Собрано CR</div>
+            <div id="lbl-stat-kills" class="stat-label">Destroyed / CR earned</div>
             <div id="stat-kills" class="stat-value" style="color:var(--neon-gold); font-size:15px;">0 / 0 CR</div>
           </div>
         </div>
 
-        <button id="btn-restart" class="primary-btn">ИГРАТЬ СНОВА</button>
+        <button id="btn-restart" class="primary-btn">PLAY AGAIN</button>
       </div>
     </div>
 
     <div id="touch-controls">
       <div class="touch-group">
-        <button id="t-boost" class="touch-btn">ФОРС</button>
+        <button id="t-boost" class="touch-btn">BOOST</button>
       </div>
       <div class="touch-group">
-        <button id="t-missile" class="touch-btn missile">РАКЕТА</button>
-        <button id="t-fire" class="touch-btn fire">ОГОНЬ</button>
+        <button id="t-missile" class="touch-btn missile">MISSILE</button>
+        <button id="t-fire" class="touch-btn fire">FIRE</button>
       </div>
     </div>
   </div>
 
   <script src="js/constants.js"></script>
+  <script src="js/i18n.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/engine3d.js"></script>
   <script src="js/data.js"></script>

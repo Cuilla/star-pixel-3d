@@ -22,8 +22,10 @@ function gameLoop(timestamp) {
 }
 
 window.onload = function () {
+  applyLanguageToDOM();
   initStars();
   resetGame();
+  refreshSaveButtons();
   gameState = 'START';
   requestAnimationFrame(gameLoop);
 };
