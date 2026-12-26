@@ -454,6 +454,30 @@ function update(dt) {
     p.life -= dt;
     if (p.life <= 0) { projectiles.splice(i, 1); continue; }
 
+    if (p.owner === 'player' && p.kind === 'laser') {
+      if (!p.target || !enemies.includes(p.target)) {
+        let best = null, bestD = 900;
+        for (const e of enemies) {
+          const d = Math.hypot(e.x - p.x, e.y - p.y, e.z - p.z);
+          if (d < bestD) { bestD = d; best = e; }
+        }
+        p.target = best;
+      }
+      if (p.target && enemies.includes(p.target)) {
+        const speed = p.speed || 550;
+        const td = normalize3({ x: p.target.x - p.x, y: p.target.y - p.y, z: p.target.z - p.z });
+        p.vx += (td.x * speed - p.vx) * Math.min(1, dt * 12);
+        p.vy += (td.y * speed - p.vy) * Math.min(1, dt * 12);
+        p.vz += (td.z * speed - p.vz) * Math.min(1, dt * 12);
+        const curSpd = Math.hypot(p.vx, p.vy, p.vz) || 1;
+        if (curSpd > 1) {
+          p.vx = (p.vx / curSpd) * speed;
+          p.vy = (p.vy / curSpd) * speed;
+          p.vz = (p.vz / curSpd) * speed;
+        }
+      }
+    }
+
     if (p.kind === 'missile') {
       if (p.owner === 'player' || p.owner === 'ally') {
         if (!p.target || !enemies.includes(p.target)) {

@@ -32,21 +32,28 @@ function firePlayerLaser(basis) {
 
   const offsets = lvl >= 4 ? [-7, 0, 7] : [-6.5, 6.5];
   const laserColor = lvl >= 4 ? '#ff4dff' : (lvl >= 2 ? '#4dff88' : '#38f3ff');
+  const laserSpeed = 550;
+  const target = findBestMissileTarget(basis);
 
   offsets.forEach(off => {
     const sx = player.x + basis.right.x * off - basis.up.x * 3.5 + basis.forward.x * 12;
     const sy = player.y + basis.right.y * off - basis.up.y * 3.5 + basis.forward.y * 12;
     const sz = player.z + basis.right.z * off - basis.up.z * 3.5 + basis.forward.z * 12;
-    const tx = player.x + basis.forward.x * 350;
-    const ty = player.y + basis.forward.y * 350;
-    const tz = player.z + basis.forward.z * 350;
-    const dir = normalize3({ x: tx - sx, y: ty - sy, z: tz - sz });
+    const dir = target
+      ? computeLeadDir(sx, sy, sz, target, laserSpeed, 0.75)
+      : normalize3({
+        x: player.x + basis.forward.x * 350 - sx,
+        y: player.y + basis.forward.y * 350 - sy,
+        z: player.z + basis.forward.z * 350 - sz
+      });
 
     projectiles.push({
       owner: 'player', kind: 'laser',
       x: sx, y: sy, z: sz,
-      vx: dir.x * 550, vy: dir.y * 550, vz: dir.z * 550,
-      damage: player.laserDamage, color: laserColor, life: 1.4
+      vx: dir.x * laserSpeed, vy: dir.y * laserSpeed, vz: dir.z * laserSpeed,
+      speed: laserSpeed,
+      target,
+      damage: player.laserDamage, color: laserColor, life: 1.8
     });
   });
 }
