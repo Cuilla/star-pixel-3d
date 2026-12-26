@@ -342,6 +342,107 @@ function openStarMap() {
   starmapScreen.classList.remove('hidden');
 }
 
+function renderModConsole() {
+  const el = document.getElementById('mods-console');
+  if (!el) return;
+  el.innerHTML = '';
+  for (const entry of modLogs) {
+    const line = document.createElement('div');
+    line.className = 'mod-log-line' + (entry.isError ? ' err' : '');
+    line.textContent = `[${entry.ts}] [${entry.modName}] ${entry.msg}`;
+    el.appendChild(line);
+  }
+  el.scrollTop = el.scrollHeight;
+}
+
+function renderModsListUI() {
+  const listEl = document.getElementById('mods-list');
+  const countEl = document.getElementById('mods-active-count');
+  const nameInput = document.getElementById('mod-name-input');
+  const editor = document.getElementById('mod-code-editor');
+  const btnApply = document.getElementById('btn-mod-apply');
+  const btnDelete = document.getElementById('btn-mod-delete');
+  if (!listEl) return;
+
+  const activeCount = modsList.filter(m => m.enabled).length;
+  if (countEl) countEl.textContent = t('modsActiveCount', { n: activeCount });
+
+  listEl.innerHTML = '';
+  if (modsList.length === 0) {
+    const empty = document.createElement('div');
+    empty.style.cssText = 'font-size:11px; color:#88a9d4; padding:6px;';
+    empty.textContent = t('modsEmptyList');
+    listEl.appendChild(empty);
+  } else {
+    modsList.forEach(mod => {
+      const inst = activeModInstances.find(a => a.id === mod.id);
+      const row = document.createElement('div');
+      row.className = 'mod-item' + (mod.id === selectedModId ? ' selected' : '');
+      const statusTag = !mod.enabled
+        ? `<span class="tag amber">${t('modStatusOff')}</span>`
+        : (inst && inst.error
+          ? `<span class="tag red">${t('modStatusErr')}</span>`
+          : `<span class="tag green">${t('modStatusOn')}</span>`);
+      row.innerHTML = `
+        <input type="checkbox" ${mod.enabled ? 'checked' : ''} />
+        <span class="mod-item-name"></span>
+        ${statusTag}
+      `;
+      row.querySelector('.mod-item-name').textContent = mod.name;
+      row.querySelector('input').addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleModById(mod.id);
+      });
+      row.addEventListener('click', () => {
+        selectedModId = mod.id;
+        renderModsListUI();
+      });
+      listEl.appendChild(row);
+    });
+  }
+
+  const sel = modsList.find(m => m.id === selectedModId);
+  if (sel) {
+    if (nameInput) { nameInput.value = sel.name; nameInput.disabled = false; }
+    if (editor) { editor.value = sel.code; editor.disabled = false; }
+    if (btnApply) btnApply.disabled = false;
+    if (btnDelete) btnDelete.disabled = false;
+  } else {
+    if (nameInput) { nameInput.value = ''; nameInput.disabled = true; }
+    if (editor) { editor.value = ''; editor.disabled = true; editor.placeholder = t('modsSelectHint'); }
+    if (btnApply) btnApply.disabled = true;
+    if (btnDelete) btnDelete.disabled = true;
+  }
+  renderModConsole();
+}
+
+function renderModsModalUI() {
+  renderModsListUI();
+}
+
+let prevStateBeforeMods = 'START';
+
+function openModsScreen() {
+  if (gameState === 'HYPERJUMP') return;
+  if (gameState === 'MODS') {
+    modsScreen.classList.add('hidden');
+    clearInputs();
+    centerMouse();
+    gameState = prevStateBeforeMods;
+    if (gameState === 'PLAYING') engagePointerLock();
+    return;
+  }
+  prevStateBeforeMods = gameState;
+  gameState = 'MODS';
+  clearInputs();
+  audio.setBoost(false);
+  btnDockPrompt.classList.add('hidden');
+  releasePointerLock();
+  needsStaticRender = true;
+  renderModsModalUI();
+  modsScreen.classList.remove('hidden');
+}
+
 function togglePause() {
   if (gameState === 'PLAYING') {
     gameState = 'PAUSED';
@@ -397,6 +498,11 @@ function togglePointerLock() {
 }
 
 window.addEventListener('keydown', (e) => {
+  const tag = e.target && e.target.tagName;
+  if (tag === 'TEXTAREA' || tag === 'INPUT') {
+    if (e.code === 'Escape' && gameState === 'MODS') openModsScreen();
+    return;
+  }
   if (
     gameState === 'PLAYING' &&
     (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'ArrowLeft' || e.code === 'ArrowRight')
@@ -413,6 +519,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyP' || e.code === 'Escape') {
     if (gameState === 'PLAYING' || gameState === 'PAUSED') togglePause();
     else if (gameState === 'STARMAP') openStarMap();
+    else if (gameState === 'MODS') openModsScreen();
   }
   if (e.code === 'KeyL' && gameState === 'PLAYING') togglePointerLock();
   if (e.code === 'KeyE' && gameState === 'PLAYING' && nearbyPlanet && mode === 'FREE_FLIGHT') dockAtPlanet(nearbyPlanet);
@@ -504,6 +611,36 @@ btnPause.addEventListener('click', togglePause);
 btnStarmap.addEventListener('click', openStarMap);
 btnSave.addEventListener('click', () => saveGame(false));
 btnLang.addEventListener('click', toggleLanguage);
+btnMods.addEventListener('click', openModsScreen);
+document.getElementById('btn-close-mods').addEventListener('click', openModsScreen);
+document.getElementById('btn-mod-reload').addEventListener('click', reloadAllMods);
+document.getElementById('btn-mod-clear-log').addEventListener('click', clearModLogs);
+document.getElementById('btn-mod-new').addEventListener('click', () => {
+  addNewMod(`mod_${modsList.length + 1}.lua`, NEW_MOD_TEMPLATE, true);
+});
+document.getElementById('btn-mod-apply').addEventListener('click', () => {
+  if (!selectedModId) return;
+  const name = document.getElementById('mod-name-input').value;
+  const code = document.getElementById('mod-code-editor').value;
+  updateModContent(selectedModId, name, code);
+});
+document.getElementById('btn-mod-delete').addEventListener('click', () => {
+  if (!selectedModId) return;
+  deleteModById(selectedModId);
+});
+document.getElementById('btn-mod-import').addEventListener('click', () => {
+  const input = document.getElementById('mod-file-input');
+  if (input) { input.value = ''; input.click(); }
+});
+document.getElementById('mod-file-input').addEventListener('change', (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    addNewMod(file.name, String(reader.result || ''), true);
+  };
+  reader.readAsText(file);
+});
 document.getElementById('btn-close-map').addEventListener('click', openStarMap);
 
 btnDockPrompt.addEventListener('click', () => {
@@ -525,6 +662,7 @@ document.getElementById('btn-start').addEventListener('click', () => {
   gameState = 'PLAYING';
   startScreen.classList.add('hidden');
   touchControls.classList.add('active');
+  if (typeof callModHook === 'function') callModHook('on_game_start');
   engagePointerLock();
 });
 
@@ -566,5 +704,6 @@ document.getElementById('btn-restart').addEventListener('click', () => {
   gameState = 'PLAYING';
   gameoverScreen.classList.add('hidden');
   touchControls.classList.add('active');
+  if (typeof callModHook === 'function') callModHook('on_game_start');
   engagePointerLock();
 });

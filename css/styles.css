@@ -130,6 +130,137 @@ html, body {
   color: #fff;
 }
 
+.mini-btn.mods-btn {
+  color: var(--neon-amber);
+  border-color: #7d591a;
+}
+
+.mini-btn.mods-btn:hover {
+  border-color: var(--neon-gold);
+  color: #fff;
+}
+
+.mods-card {
+  max-width: 980px;
+  border-color: var(--neon-amber);
+  box-shadow: 0 0 35px rgba(255, 190, 59, 0.25);
+}
+
+.mods-layout {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+@media (max-width: 720px) {
+  .mods-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mods-sidebar, .mods-editor-pane, .mods-console-wrap {
+  background: rgba(3, 8, 18, 0.85);
+  border: 1px solid #24436e;
+  border-radius: 6px;
+  padding: 9px;
+}
+
+.mods-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.mod-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  background: rgba(12, 24, 44, 0.88);
+  border: 1px solid #264775;
+  border-radius: 5px;
+  padding: 6px 8px;
+  cursor: pointer;
+}
+
+.mod-item.selected {
+  border-color: var(--neon-amber);
+  box-shadow: inset 0 0 10px rgba(255, 190, 59, 0.16);
+}
+
+.mod-item-name {
+  font-size: 11px;
+  font-weight: bold;
+  color: #e6f4ff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+.mod-name-input {
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 5px 8px;
+  border: 1px solid #2d5588;
+  border-radius: 4px;
+  background: #07101f;
+  color: var(--neon-amber);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: bold;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.mod-code-editor {
+  width: 100%;
+  height: 215px;
+  padding: 8px;
+  border: 1px solid #2d5588;
+  border-radius: 4px;
+  background: #040914;
+  color: #c8f5ff;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 11.5px;
+  line-height: 1.4;
+  resize: vertical;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.mods-api-hint {
+  margin-top: 6px;
+  font-size: 10px;
+  color: #88a9d4;
+  line-height: 1.35;
+}
+
+.mods-console {
+  max-height: 105px;
+  overflow-y: auto;
+  font-size: 10.5px;
+  line-height: 1.4;
+  background: #030710;
+  border: 1px solid #1d3556;
+  border-radius: 4px;
+  padding: 6px 8px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.mod-log-line {
+  color: #9ceeff;
+  word-break: break-word;
+}
+
+.mod-log-line.err {
+  color: #ff6b81;
+}
+
 #status-toast {
   position: absolute;
   top: 46px;

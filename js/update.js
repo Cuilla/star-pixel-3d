@@ -86,6 +86,7 @@ function update(dt) {
   }
 
   for (const pl of planets) pl.ry += dt * 0.08;
+  if (typeof callModHook === 'function') callModHook('on_update', dt);
 
   let turnYaw = 0, turnPitch = 0;
   if (mouse.locked) {
@@ -673,5 +674,6 @@ function update(dt) {
     waveBannerTimer = 5.5;
     waveBannerText = t('bannerClearTitle', { n: wave });
     waveBannerSub = t('bannerClearSub');
+    if (typeof callModHook === 'function') callModHook('on_wave_clear', wave, currentSystemIdx);
   }
 }

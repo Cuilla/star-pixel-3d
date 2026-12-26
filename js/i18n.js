@@ -20,6 +20,29 @@ const I18N = {
     btnSaveTitle: 'Save game (K)',
     btnLang: 'LANG: EN',
     btnLangTitle: 'Switch language (EN / RU)',
+    btnMods: 'MODS',
+    btnModsTitle: 'Lua Mods Manager',
+    modsTitle: 'LUA MOD MANAGER',
+    modsSubtitle: 'Sandboxed Lua 5.x-compatible interpreter • Offline & local .lua files',
+    btnModImport: 'IMPORT .LUA',
+    btnModNew: 'NEW MOD',
+    btnModReload: 'RELOAD ALL',
+    btnModClose: 'CLOSE',
+    btnModApply: 'SAVE & APPLY',
+    btnModDelete: 'DELETE',
+    btnModClearLog: 'CLEAR LOG',
+    modsListTitle: 'INSTALLED MODS',
+    modsEditorTitle: 'LUA CODE EDITOR',
+    modsConsoleTitle: 'MOD CONSOLE',
+    modsEmptyList: 'No mods installed.',
+    modsSelectHint: 'Select or create a mod to edit Lua code.',
+    modsNamePlaceholder: 'mod_name.lua',
+    modsActiveCount: 'ACTIVE: {n}',
+    modLoadedLog: 'loaded OK',
+    modStatusOn: 'ON',
+    modStatusOff: 'OFF',
+    modStatusErr: 'ERROR',
+    modsApiHint: 'Hooks: on_load, on_game_start, on_update(dt), on_wave_start(w,sys), on_wave_clear(w,sys), on_enemy_spawn(e), on_enemy_kill(type,pts,cr), on_laser_fire(dmg,n), on_missile_fire(dmg,r), on_dock(pid,sys), on_render() • API: game.add_credits, game.get_player, game.set_player, game.spawn_enemy, game.hire_ally, game.toast, game.draw_text, game.on',
 
     startTitle: 'STAR PIXEL 3D',
     startSubtitle: '3D Space Action • Allied Fleet • 4 Star Systems',
@@ -195,6 +218,29 @@ const I18N = {
     btnSaveTitle: 'Сохранить игру (K)',
     btnLang: 'ЯЗЫК: RU',
     btnLangTitle: 'Сменить язык (EN / RU)',
+    btnMods: 'МОДЫ',
+    btnModsTitle: 'Менеджер Lua-модов',
+    modsTitle: 'МЕНЕДЖЕР LUA-МОДОВ',
+    modsSubtitle: 'Встроенная песочница Lua (совместимо с 5.x) • Работает офлайн и с файлами .lua',
+    btnModImport: 'ЗАГРУЗИТЬ .LUA',
+    btnModNew: 'НОВЫЙ МОД',
+    btnModReload: 'ПЕРЕЗАГРУЗИТЬ',
+    btnModClose: 'ЗАКРЫТЬ',
+    btnModApply: 'СОХРАНИТЬ И ПРИМЕНИТЬ',
+    btnModDelete: 'УДАЛИТЬ',
+    btnModClearLog: 'ОЧИСТИТЬ ЛОГ',
+    modsListTitle: 'УСТАНОВЛЕННЫЕ МОДЫ',
+    modsEditorTitle: 'РЕДАКТОР LUA-КОДА',
+    modsConsoleTitle: 'КОНСОЛЬ МОДОВ',
+    modsEmptyList: 'Моды не установлены.',
+    modsSelectHint: 'Выберите или создайте мод для редактирования.',
+    modsNamePlaceholder: 'my_mod.lua',
+    modsActiveCount: 'АКТИВНО: {n}',
+    modLoadedLog: 'загружен успешно',
+    modStatusOn: 'ВКЛ',
+    modStatusOff: 'ВЫКЛ',
+    modStatusErr: 'ОШИБКА',
+    modsApiHint: 'Хуки: on_load, on_game_start, on_update(dt), on_wave_start(w,sys), on_wave_clear(w,sys), on_enemy_spawn(e), on_enemy_kill(type,pts,cr), on_laser_fire(dmg,n), on_missile_fire(dmg,r), on_dock(pid,sys), on_render() • API: game.add_credits, game.get_player, game.set_player, game.spawn_enemy, game.hire_ally, game.toast, game.draw_text, game.on',
 
     startTitle: 'ЗВЁЗДНЫЙ ПИКСЕЛЬ 3D',
     startSubtitle: 'Космический 3D-экшен • Флот союзников • 4 Звёздные системы',
@@ -384,6 +430,7 @@ function setLanguage(lang) {
   if (gameState === 'HANGAR' && dockedPlanet && typeof renderHangarUI === 'function') renderHangarUI();
   if (gameState === 'STARMAP' && typeof refreshStarMapUI === 'function') refreshStarMapUI();
   if (gameState === 'GAMEOVER' && typeof refreshGameOverStats === 'function') refreshGameOverStats();
+  if (gameState === 'MODS' && typeof renderModsModalUI === 'function') renderModsModalUI();
   needsStaticRender = true;
 }
 
@@ -420,6 +467,24 @@ function applyLanguageToDOM() {
   setTitle('btn-save', 'btnSaveTitle');
   setText('btn-lang', 'btnLang');
   setTitle('btn-lang', 'btnLangTitle');
+  setText('btn-mods', 'btnMods');
+  setTitle('btn-mods', 'btnModsTitle');
+
+  setText('mods-title', 'modsTitle');
+  setText('mods-subtitle', 'modsSubtitle');
+  setText('btn-mod-import', 'btnModImport');
+  setText('btn-mod-new', 'btnModNew');
+  setText('btn-mod-reload', 'btnModReload');
+  setText('btn-close-mods', 'btnModClose');
+  setText('btn-mod-apply', 'btnModApply');
+  setText('btn-mod-delete', 'btnModDelete');
+  setText('btn-mod-clear-log', 'btnModClearLog');
+  setText('mods-list-title', 'modsListTitle');
+  setText('mods-editor-title', 'modsEditorTitle');
+  setText('mods-console-title', 'modsConsoleTitle');
+  setText('mods-api-hint', 'modsApiHint');
+  const modNameInput = document.getElementById('mod-name-input');
+  if (modNameInput) modNameInput.placeholder = t('modsNamePlaceholder');
 
   setText('start-title', 'startTitle');
   setText('start-subtitle', 'startSubtitle');

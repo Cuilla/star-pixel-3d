@@ -511,6 +511,7 @@ function startWave(num) {
   waveBannerTimer = 3.4;
   waveBannerText = isBossWave ? t('bannerWaveBoss', { n: num }) : t('bannerWaveTitle', { n: num });
   waveBannerSub = t('bannerWaveSub', { sys: loc(getCurrentSystem().name).toUpperCase() });
+  if (typeof callModHook === 'function') callModHook('on_wave_start', wave, currentSystemIdx);
 }
 
 function spawnEnemy(type, originPos = null) {
@@ -564,6 +565,7 @@ function spawnEnemy(type, originPos = null) {
     coinVal: Math.round(cfg.coinVal * sys.crMult)
   };
   pushOutOfPlanets(enemy, enemy.radius + 20);
+  if (typeof callModHookWithEnemy === 'function') callModHookWithEnemy('on_enemy_spawn', enemy);
   enemies.push(enemy);
 }
 

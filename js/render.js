@@ -563,6 +563,7 @@ function renderCockpitAndHUD(basis) {
     }
   }
   ctx.textAlign = 'left';
+  if (gameState === 'PLAYING' && typeof callModHook === 'function') callModHook('on_render');
 }
 
 function drawHudBar(x, y, w, h, ratio, color, label) {

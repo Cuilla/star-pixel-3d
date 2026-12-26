@@ -25,6 +25,7 @@ window.onload = function () {
   applyLanguageToDOM();
   initStars();
   resetGame();
+  initMods();
   refreshSaveButtons();
   gameState = 'START';
   requestAnimationFrame(gameLoop);

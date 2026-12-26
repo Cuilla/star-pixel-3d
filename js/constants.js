@@ -16,6 +16,7 @@ const startScreen = document.getElementById('start-screen');
 const pauseScreen = document.getElementById('pause-screen');
 const hangarScreen = document.getElementById('hangar-screen');
 const starmapScreen = document.getElementById('starmap-screen');
+const modsScreen = document.getElementById('mods-screen');
 const gameoverScreen = document.getElementById('gameover-screen');
 const touchControls = document.getElementById('touch-controls');
 const btnDockPrompt = document.getElementById('btn-dock-prompt');
@@ -26,6 +27,7 @@ const btnPause = document.getElementById('btn-pause');
 const btnStarmap = document.getElementById('btn-starmap');
 const btnSave = document.getElementById('btn-save');
 const btnLang = document.getElementById('btn-lang');
+const btnMods = document.getElementById('btn-mods');
 
 let crtEnabled = true;
 let soundEnabled = true;

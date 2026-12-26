@@ -56,6 +56,7 @@ function firePlayerLaser(basis) {
       damage: player.laserDamage, color: laserColor, life: 1.8
     });
   });
+  if (typeof callModHook === 'function') callModHook('on_laser_fire', player.laserDamage, offsets.length);
 }
 
 function firePlayerMissile(basis) {
@@ -87,6 +88,7 @@ function firePlayerMissile(basis) {
     color: '#ffbe3b',
     life: 5.0
   });
+  if (typeof callModHook === 'function') callModHook('on_missile_fire', player.missileDamage, player.missileSplashRadius);
 }
 
 function damageEnemy(enemy, amount, shieldBonusMult = 1.0) {
@@ -137,6 +139,7 @@ function destroyEnemyAt(idx) {
   }
 
   enemies.splice(idx, 1);
+  if (typeof callModHook === 'function') callModHook('on_enemy_kill', e.type, e.points, e.coinCount * e.coinVal);
 }
 
 function damagePlayer(amount) {
@@ -228,7 +231,10 @@ function dockAtPlanet(planet, silent = false) {
   touchControls.classList.remove('active');
   player.shield = player.maxShield;
   needsStaticRender = true;
-  if (!silent) saveGame(true);
+  if (!silent) {
+    saveGame(true);
+    if (typeof callModHook === 'function') callModHook('on_dock', planet.id, currentSystemIdx);
+  }
   renderHangarUI();
   hangarScreen.classList.remove('hidden');
 }

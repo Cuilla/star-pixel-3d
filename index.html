@@ -13,6 +13,7 @@
 
     <div id="top-controls">
       <button id="btn-lang" class="mini-btn lang-btn" title="Switch language (EN / RU)">LANG: EN</button>
+      <button id="btn-mods" class="mini-btn mods-btn" title="Lua Mods Manager">MODS</button>
       <button id="btn-save" class="mini-btn save-btn" title="Save game (K)">SAVE [K]</button>
       <button id="btn-starmap" class="mini-btn map-btn" title="Star Map (J)">MAP [J]</button>
       <button id="btn-crt" class="mini-btn" title="Toggle CRT filter (C)">CRT: ON</button>
@@ -143,6 +144,55 @@
       </div>
     </div>
 
+    <div id="mods-screen" class="overlay hidden">
+      <div class="hangar-card mods-card">
+        <div class="hangar-header">
+          <div>
+            <h2 id="mods-title" class="planet-name" style="color: var(--neon-amber);">LUA MOD MANAGER</h2>
+            <div id="mods-subtitle" class="planet-bonus" style="color: #9ec0e6;">Sandboxed Lua 5.x-compatible interpreter • Offline & local .lua files</div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+            <input id="mod-file-input" type="file" accept=".lua,.txt" style="display:none;" />
+            <button id="btn-mod-import" class="mini-btn mods-btn">IMPORT .LUA</button>
+            <button id="btn-mod-new" class="mini-btn save-btn">NEW MOD</button>
+            <button id="btn-mod-reload" class="mini-btn">RELOAD ALL</button>
+            <button id="btn-close-mods" class="mini-btn">CLOSE</button>
+          </div>
+        </div>
+
+        <div class="mods-layout">
+          <div class="mods-sidebar">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <div id="mods-list-title" class="hangar-section-title" style="margin:0;">INSTALLED MODS</div>
+              <span id="mods-active-count" class="tag green">ACTIVE: 0</span>
+            </div>
+            <div id="mods-list" class="mods-list"></div>
+          </div>
+
+          <div class="mods-editor-pane">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px; flex-wrap:wrap;">
+              <div id="mods-editor-title" class="hangar-section-title" style="margin:0;">LUA CODE EDITOR</div>
+              <div style="display:flex; gap:6px;">
+                <button id="btn-mod-apply" class="mini-btn save-btn">SAVE & APPLY</button>
+                <button id="btn-mod-delete" class="mini-btn" style="color:var(--neon-red); border-color:#8a2840;">DELETE</button>
+              </div>
+            </div>
+            <input id="mod-name-input" class="mod-name-input" type="text" placeholder="mod_name.lua" spellcheck="false" />
+            <textarea id="mod-code-editor" class="mod-code-editor" spellcheck="false"></textarea>
+            <div id="mods-api-hint" class="mods-api-hint"></div>
+          </div>
+        </div>
+
+        <div class="mods-console-wrap">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <div id="mods-console-title" class="hangar-section-title" style="margin:0;">MOD CONSOLE</div>
+            <button id="btn-mod-clear-log" class="mini-btn">CLEAR LOG</button>
+          </div>
+          <div id="mods-console" class="mods-console"></div>
+        </div>
+      </div>
+    </div>
+
     <div id="gameover-screen" class="overlay hidden">
       <div class="modal-card danger">
         <h2 id="go-title" class="game-title" style="color:var(--neon-red); font-size:28px;">SHIP DESTROYED</h2>
@@ -184,6 +234,8 @@
 
   <script src="js/constants.js"></script>
   <script src="js/i18n.js"></script>
+  <script src="js/lua.js"></script>
+  <script src="js/mods.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/engine3d.js"></script>
   <script src="js/data.js"></script>
